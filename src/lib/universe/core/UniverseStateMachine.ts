@@ -3,18 +3,14 @@ export type UniverseState =
   | 'collapse'
   | 'bigbang'
   | 'cosmos'
-  | 'article-enter'
-  | 'article'
-  | 'article-return';
+  | 'article';
 
 const TRANSITIONS: Record<UniverseState, ReadonlySet<UniverseState>> = {
   cover: new Set(['collapse']),
   collapse: new Set(['bigbang']),
   bigbang: new Set(['cosmos']),
-  cosmos: new Set(['article-enter']),
-  'article-enter': new Set(['article']),
-  article: new Set(['article-return']),
-  'article-return': new Set(['cosmos']),
+  cosmos: new Set(['article']),
+  article: new Set(['cosmos']),
 };
 
 export class UniverseStateMachine {

@@ -6,6 +6,11 @@ export interface ArticleStarDefinition {
   title: string;
   subtitle: string;
   theme: ThemeId;
+  media?: {
+    src: string;
+    alt: string;
+    orientation: 'portrait' | 'landscape' | 'square';
+  };
   /** Local coordinates inside the owning nebula. */
   offset: [number, number, number];
 }

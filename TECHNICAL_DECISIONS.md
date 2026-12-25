@@ -20,19 +20,19 @@ A graphics initialization failure has a content fallback: the site remains navig
 
 The normal interactive path is:
 
-`cover -> collapse -> bigbang -> cosmos -> article-enter -> article -> article-return -> cosmos`
+`cover -> collapse -> bigbang -> cosmos -> article -> cosmos`
 
 Normal transitions are validated. Direct-URL restoration and navigation-failure recovery are explicit force operations rather than hidden transition exceptions.
 
 ## Deterministic procedural generation
 
-Cover stars, background stars, galaxy layers and article bursts use seeded PRNGs. There is no `Math.random()` in the universe runtime.
+Cover stars, background stars and galaxy layers use seeded PRNGs. There is no `Math.random()` in the universe runtime.
 
 Benefits:
 
 - stable world layout across sessions;
 - reproducible visual debugging;
-- forward/reverse article bursts use identical particles;
+- article navigation does not depend on a particle transition;
 - geometry can be statistically regression-tested without a browser.
 
 ## Circular cover reservoir instead of viewport sampling
@@ -47,13 +47,17 @@ The earlier edition navigated the cosmos in first person: pointer lock for view,
 
 v0.4 replaces free flight with a **server-rendered article index**:
 
-- the cosmos state presents theme-grouped article cards as real `href` links, accented by each galaxy's hue (`THEME_RGB` is the single color source for both DOM and WebGL);
+  - the cosmos state presents a twelve-column editorial composition of real `href` links, with image orientation selecting the module shape and each galaxy's hue available as an accent (`THEME_RGB` is the single color source for both DOM and WebGL);
 - the index is ordinary markup — crawlable, no-JS safe, and identical on desktop and touch;
 - Astro's ClientRouter intercepts card clicks into the same navigation guard, so programmatic entry, Back/Forward and direct links share one state machine;
-- the cover ritual (gather → collapse → Big Bang) and the reversible article entry/return animations are unchanged;
+- the cover ritual (gather → collapse → Big Bang) is retained, while article entry and return use direct document typography transitions;
 - the camera holds a deterministic idle sway behind the index so the scene stays alive without any input-driven motion.
 
 The spatial metaphor now answers "where am I" (the galaxies) while the index answers "what can I read" explicitly. `core/navigation.ts` remains as a tested pure module so a future touch-native flight layer can reintroduce camera-relative movement without redesigning it.
+
+The index layout is data-driven. `editorialLayout.ts` generates candidate placements, estimates copy height from title and description metrics, rejects collisions and out-of-bounds boxes, then scores valid pairs for asymmetry, column spread, image weight, stagger, composition direction and compactness before serializing CSS variables on each article link. Native CSS Grid/Subgrid supplies the shared column tracks, and fluid `clamp()` tokens preserve the rhythm across widths. Image-bearing and text-only articles therefore share the same twelve-column system. Portrait and square media receive row budgets derived from their column width and aspect ratio, while copy receives enough rows for its theme, title, description and date. Future content does not add article-specific layout code. Its validator fails the build when article boxes, child boxes, media aspect budgets, or the red mark/media relationship collide. A browser-side audit repeats the check against rendered rectangles after the index becomes visible and reports any CSS-induced escape or overlap in the console.
+
+The document boundary is intentionally split. `UniverseShell.astro` prepares content and renders markup, `universeShellRuntime.ts` assembles route modules, and the individual UI modules own navigation, paper reveal, highlight behavior and rendered-layout audits. Shared sacred-white and editorial accent values live in `styles/tokens.css`, so a palette change does not require editing route logic.
 
 ## Galaxy model and orientation
 
@@ -83,15 +87,15 @@ Structural stars/dust and diffuse cloud haze intentionally have separate geometr
 
 This avoids turning one shader into an all-purpose material and leaves a clean future replacement point for volumetric noise or compute-driven gas.
 
-## Reversible article transition
+## Direct article transition
 
-Article bursts are generated from a slug-derived seed. Forward and reverse sample the same particle trajectory. The selected article star itself fades to zero integrity during entry and reforms during return; it is not left invisibly sitting underneath the burst.
-
-Camera position and quaternion use the same saved cosmos/article endpoints and the same easing curve in both directions. The article endpoint sits along the owning galaxy's arm — beyond the star, slightly above the disk plane — so the final frame reads as *zooming into this galaxy*, with the disk and arms framing the star. The entry burst is likewise flattened into the galaxy's disk plane (world velocities pass through the galaxy quaternion), making the explosion read as the star igniting within its arm rather than a detached spherical firework.
+Article navigation uses the document layer. The article page keeps `#FFFFFC` opaque from its first frame and animates only the top line and article content. The persistent universe is hidden on post routes, so the old nebula and the article surface never compete during a route change.
 
 ## Route/visual two-phase commit
 
-Astro preparation is intentionally delayed until the 3D transition completes. Return has an additional invariant: reverse animation finishing does **not** immediately expose `cosmos`. The engine holds the final `article-return` frame until the home document has actually swapped, then route synchronization restores cosmos.
+Article navigation uses document-level typography transitions. The persistent 3D universe is hidden on post routes, and the return path restores the settled paper layer before the index typography appears.
+
+Cover-to-index typography uses a geometry-based paper coverage milestone. The index begins its fade when the expanding paper circle reaches every viewport corner, while pointer interaction remains disabled until the universe reaches `cosmos`. This keeps visual timing independent from the longer particle formation timeline.
 
 This prevents a temporal mismatch where old article DOM, new home CSS and persistent WebGL state briefly disagree—the root cause of the faint cover-title flash seen in the earlier prototype.
 

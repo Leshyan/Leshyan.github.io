@@ -19,12 +19,17 @@ const walk = (dir, predicate = () => true) => {
 };
 
 const universeFiles = walk(path.join(src, 'lib', 'universe'), (file) => /\.(ts|astro)$/.test(file));
+const universeCoreFiles = universeFiles.filter((file) => !file.includes(`${path.sep}ui${path.sep}`));
 const allTextFiles = walk(src, (file) => /\.(ts|astro|md)$/.test(file));
 
 for (const file of universeFiles) {
   const text = fs.readFileSync(file, 'utf8');
   if (/Math\.random\s*\(/.test(text)) failures.push(`${path.relative(root, file)} uses Math.random()`);
   if (/\b(?:TODO|FIXME|HACK)\b/.test(text)) failures.push(`${path.relative(root, file)} contains TODO/FIXME/HACK`);
+}
+
+for (const file of universeCoreFiles) {
+  const text = fs.readFileSync(file, 'utf8');
   if (/setTimeout\s*\(/.test(text)) failures.push(`${path.relative(root, file)} uses setTimeout in the universe runtime`);
 }
 
@@ -83,22 +88,25 @@ for (const file of posts) {
 }
 
 
-const homePage = fs.readFileSync(path.join(src, 'pages', 'index.astro'), 'utf8');
-if (!/\.cover-copy\s*\{[\s\S]*?visibility:\s*hidden;/.test(homePage)) {
+const homeStyles = fs.readFileSync(path.join(src, 'styles', 'cover.css'), 'utf8');
+if (!/\.cover-copy\s*\{[\s\S]*?visibility:\s*hidden;/.test(homeStyles)) {
   failures.push('home cover must be default-hidden to prevent route-swap title flashes');
 }
-const articlePage = fs.readFileSync(path.join(src, 'pages', 'posts', '[slug].astro'), 'utf8');
-if (/animation:\s*article-in[^;]*\bboth\b/.test(articlePage)) {
-  failures.push('article entrance animation retains fill-mode both and can override return-state fading');
-}
+const articleStyles = fs.readFileSync(path.join(src, 'styles', 'article.css'), 'utf8');
 const shellSource = fs.readFileSync(path.join(src, 'components', 'UniverseShell.astro'), 'utf8');
-if (!/data-universe-state=["']article-return["'][\s\S]*?\.article-page\s*\{[\s\S]*?animation:\s*none;/.test(shellSource)) {
-  failures.push('article-return must cancel article entrance animation before fading the page');
+const runtimeSource = fs.readFileSync(path.join(src, 'lib', 'universe', 'ui', 'universeShellRuntime.ts'), 'utf8');
+const routeSource = fs.readFileSync(path.join(src, 'lib', 'universe', 'ui', 'routeTransition.ts'), 'utf8');
+if (!/article-content-in/.test(articleStyles) || !/background:\s*(?:#FFFFFC|var\(--surface-sacred\))/.test(articleStyles)) {
+  failures.push('article page must use the sacred white surface and isolated content entrance');
 }
-if (!/class=["']universe-fallback["']/.test(shellSource) || !/universeUnavailable/.test(shellSource)) {
+const shellStyles = fs.readFileSync(path.join(src, 'styles', 'universe-shell.css'), 'utf8');
+if (!/data-paper-reveal=["']settled["'][\s\S]*?animation:\s*none;/.test(shellStyles)) {
+  failures.push('settled paper state must disable the cover burst animation');
+}
+if (!/class=["']universe-fallback["']/.test(shellSource) || !/universeUnavailable/.test(`${runtimeSource}\n${routeSource}`)) {
   failures.push('UniverseShell must provide a usable fallback when WebGL initialization fails');
 }
-if (!/recoverNavigationFailure/.test(shellSource) || !/catch\s*\(error\)/.test(shellSource)) {
+if (!/recoverNavigationFailure/.test(routeSource) || !/catch\s*\(error\)/.test(routeSource) || !/wireNavigationGuard/.test(runtimeSource)) {
   failures.push('navigation loader wrappers must recover the universe state when page preparation fails');
 }
 const contentConfig = fs.readFileSync(path.join(src, 'content.config.ts'), 'utf8');

@@ -6,7 +6,7 @@ The project is split into a document layer and a persistent world layer. Astro o
 
 ### `UniverseEngine`
 
-`UniverseEngine` is the orchestrator. It owns renderer/camera lifetime, RAF, the high-level state machine, route synchronization and camera-transition coordination. It does **not** generate galaxy distributions, own input state, maintain DOM labels directly, or duplicate article metadata.
+`UniverseEngine` is the orchestrator. It owns renderer/camera lifetime, RAF, the high-level state machine and route synchronization. It does **not** generate galaxy distributions, own input state, maintain DOM labels directly, coordinate article camera transitions, or duplicate article metadata.
 
 The file is kept under an offline-enforced orchestration-size budget so simulation logic cannot silently accumulate back into a new “god class.”
 
@@ -34,18 +34,27 @@ The file is kept under an offline-enforced orchestration-size budget so simulati
 - `BackgroundStarField.ts` — distant deterministic stellar background.
 - `NebulaSystem.ts` — two-layer topic galaxies, formation-origin transforms, final-shape frustum culling.
 - `ArticleStarSystem.ts` — article-star rendering and distance visibility in the ambient scene.
-- `ArticleBurstSystem.ts` — deterministic article burst sampled identically forward/reverse.
 
 ### UI
 
 - `ui/UniverseHud.ts` — DOM adapter for cursor glow and document-level state attributes.
-- `components/UniverseShell.astro` — server-renders the article index: theme-grouped cards with real `href` links, accented by `THEME_RGB`. The index is static markup, so it is crawlable, works without JavaScript, and is the single navigation surface for desktop and touch.
+- `components/UniverseShell.astro` — server-renders the article index as a twelve-column editorial grid with real `href` links, orientation-aware media modules, intentional blank cells, and `THEME_RGB` accents. Native CSS Grid/Subgrid and fluid `clamp()` tokens keep the same anchors across viewport sizes. The index is static markup, so it is crawlable, works without JavaScript, and is the single navigation surface for desktop and touch. The component keeps data preparation and markup only.
+- `ui/editorialLayout.ts` — pure constraint solver that generates candidate placements for `portrait`, `landscape`, `square`, and `text` content, then scores valid pairs for column spread, stagger, visual weight, compactness and composition direction. It estimates text rows from title length, description length and CJK density, so copy receives a real vertical budget. The solver can choose media-first, copy-first or wide split compositions. The selected placement variables preserve image aspect ratios and keep the red relationship marker in the gutter. Adding a post does not require a new CSS selector or a hand-tuned coordinate. The solver validates parent boxes, child boxes, aspect-ratio row budgets, mark/media separation, and pairwise article collisions before Astro renders the page.
+- `ui/universeShellRuntime.ts` — small runtime assembler. It boots the engine and connects the document modules after Astro swaps.
+- `ui/routeTransition.ts` — route classification, session markers, transition recovery and navigation-loader wrapping.
+- `ui/burstOrigin.ts` — cover click origin and paper coverage milestone.
+- `ui/indexHighlight.ts` — index hover/focus to article-star highlighting.
+- `ui/editorialAudit.ts` — browser-side collision and gap audit for rendered grid rectangles.
+
+### Document styles
+
+`styles/tokens.css` owns the sacred-white surface and shared ink/accent values. `styles/cover.css`, `styles/universe-shell.css` and `styles/article.css` own their respective visual surfaces. Route code no longer contains large inline style blocks.
 
 ## Content ownership
 
 `src/data/themes.ts` is the single source for topic IDs and the `MAX_THEMES = 9` ceiling (enforced by the audit and core tests; one theme = one galaxy, readers track ~7±2). `src/data/universe.ts` defines the topic galaxies — `position` is optional; `core/galaxyLayout.ts` deterministically auto-places unpositioned galaxies on fixed layout rings with enforced pairwise separation, and auto-places article stars whose frontmatter omits `universe.offset`. Markdown frontmatter stays the sole source for article-visible metadata.
 
-`UniverseShell.astro` reads the content collection and constructs `ArticleStarDefinition[]`; there is no separate hard-coded article-star registry.
+`UniverseShell.astro` reads the content collection and constructs `ArticleStarDefinition[]`; there is no separate hard-coded article-star registry. Route behavior lives in `lib/universe/ui`, so content, markup, transition state and collision auditing can be changed independently.
 
 Post files are flat (`content/posts/*.md`) because the route is currently `pages/posts/[slug].astro`. Supporting nested slugs requires an explicit routing change rather than silently accepting nested content the router cannot address correctly.
 
@@ -67,8 +76,8 @@ On resize, the reservoir is scaled uniformly using its new circumscribed radius.
 
 `UniverseShell.astro` owns home/post route-boundary navigation. Astro currently documents `astro:before-preparation` as occurring before the next document is requested/browser state is changed and exposes `loader()` as the replaceable async loading phase. The shell wraps that loader:
 
-- home → post: await `engine.prepareEntry(slug)`, then load the article;
-- post → home: await `engine.prepareReturn(slug)`, then load home.
+- home → post: load the article directly while the persistent universe fades behind the sacred-white reading surface;
+- post → home: preserve the settled paper state and fade the article typography into the index.
 
 Browser Back/Forward goes through the same ClientRouter lifecycle and therefore shares the same 3D transition.
 
@@ -76,7 +85,7 @@ Browser Back/Forward goes through the same ClientRouter lifecycle and therefore 
 
 Return is intentionally split into two phases:
 
-1. The engine plays the full reverse burst/camera path and **remains** in the final `article-return` frame.
+1. The route stores a return marker before the document swap and keeps the paper layer settled at full coverage.
 2. Astro swaps in the home document. `astro:after-swap` then synchronizes the route and atomically restores `cosmos`.
 
 The engine never exposes `cosmos` while the old article DOM is still mounted. This removes the race that could briefly reveal cover text or re-show article CSS at the end of a return.
@@ -92,9 +101,7 @@ No half-transition is allowed to become the stable UI state.
 
 ## Camera continuity
 
-Before interactive article entry, the engine snapshots the actual cosmos camera position and quaternion (including its deterministic idle sway). The article endpoint is generated on the approach side of the star. Entry samples those endpoints with one progress curve; return samples the same curve backwards, and the restored pose becomes the base of the index-state idle sway again.
-
-Direct article URLs have no prior camera snapshot, so the engine generates a safe nearby cosmos pose for their future return path.
+The cosmos camera settles into a small deterministic idle sway behind the index. Article routes hide the persistent universe and use their own document surface, so article entry and return do not move the camera or replay a star burst. Direct article URLs and client-side article links therefore share the same visual contract.
 
 ## Input ownership
 

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 900">
+  <rect width="720" height="900" fill="#e2e4df"/>
+  <rect x="56" y="56" width="608" height="788" fill="#FFFFFC"/>
+  <path d="M104 190h512M104 290h512M104 390h512M104 490h512M104 590h512M104 690h512" stroke="#1c242b" stroke-width="2" opacity=".7"/>
+  <path d="M104 96v708M206 96v708M308 96v708M410 96v708M512 96v708M614 96v708" stroke="#1c242b" stroke-width="2" opacity=".32"/>
+  <rect x="206" y="290" width="204" height="200" fill="#cf4050"/>
+  <text x="104" y="145" fill="#1c242b" font-family="Helvetica,Arial,sans-serif" font-size="23" letter-spacing="7">NOTATION / 04</text>
+  <text x="132" y="425" fill="#FFFFFC" font-family="Helvetica,Arial,sans-serif" font-size="92" font-weight="700">D</text>
+  <text x="104" y="768" fill="#1c242b" font-family="Helvetica,Arial,sans-serif" font-size="18" letter-spacing="5">EMPTY CELLS COUNT</text>
+</svg>

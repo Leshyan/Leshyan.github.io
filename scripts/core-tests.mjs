@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import process from 'node:process';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -32,6 +31,7 @@ const assert = (condition, message) => {
 const math = await load('src/lib/universe/core/math.ts');
 const stateModule = await load('src/lib/universe/core/UniverseStateMachine.ts');
 const navigation = await load('src/lib/universe/core/navigation.ts');
+const editorialLayout = await load('src/lib/universe/ui/editorialLayout.ts');
 
 const a = math.createSeededRandom('same-seed');
 const b = math.createSeededRandom('same-seed');
@@ -51,7 +51,7 @@ const rotated = navigation.cameraRelativeMovement({ x: 1, y: 0, z: 0 }, 1, 0);
 assert(rotated.x > 0.999, 'W fell back to a world axis instead of camera direction');
 
 const machine = new stateModule.UniverseStateMachine('cover');
-for (const next of ['collapse', 'bigbang', 'cosmos', 'article-enter', 'article', 'article-return', 'cosmos']) {
+for (const next of ['collapse', 'bigbang', 'cosmos', 'article', 'cosmos']) {
   machine.transition(next);
 }
 assert(machine.state === 'cosmos', 'normal state path did not return to cosmos');
@@ -63,6 +63,72 @@ try {
   rejected = true;
 }
 assert(rejected, 'invalid state transition was not rejected');
+
+for (const orientation of ['portrait', 'landscape', 'square', 'text']) {
+  for (let index = 0; index < 8; index += 1) {
+    const layout = editorialLayout.getEditorialLayout(orientation, index);
+    assert(layout.card.column >= 1 && layout.card.column <= 12, `${orientation} layout starts outside the twelve-column grid`);
+    assert(layout.card.columnSpan >= 1 && layout.card.columnSpan <= 12, `${orientation} layout span is invalid`);
+    assert(layout.card.rowSpan >= 3, `${orientation} layout is too shallow for its content`);
+    assert(editorialLayout.editorialLayoutStyle(layout).includes('--card-column:'), `${orientation} layout did not serialize placement variables`);
+  }
+}
+
+const portraitLayout = editorialLayout.getEditorialLayout('portrait', 0);
+assert(
+  portraitLayout.media && portraitLayout.media.columnSpan === portraitLayout.card.columnSpan,
+  'portrait media was reduced to a narrow split column',
+);
+const mixedMediaLayouts = editorialLayout.planEditorialLayouts([
+  { id: 'wide-landscape', orientation: 'landscape' },
+  { id: 'square-study', orientation: 'square' },
+  { id: 'portrait-study', orientation: 'portrait' },
+]);
+for (const layout of mixedMediaLayouts) {
+  if (!layout.media || layout.media.columnSpan === layout.card.columnSpan) continue;
+  assert(layout.media.columnSpan >= 4, `${layout.orientation} split media is too narrow`);
+}
+const longTextLayout = editorialLayout.planEditorialLayouts([{
+  id: 'long-text',
+  orientation: 'text',
+  title: 'A title long enough to require a second line in the editorial column',
+  description: 'A description with enough words to test the text budget and keep the copy inside its card.',
+}])[0];
+assert(longTextLayout.textRows >= 4, 'long editorial copy did not receive a larger text budget');
+assert(
+  longTextLayout.copy.row + longTextLayout.copy.rowSpan <= longTextLayout.card.row + longTextLayout.card.rowSpan,
+  'text copy budget escaped its article card',
+);
+
+const mixedEditorialInputs = Array.from({ length: 16 }, (_, index) => ({
+  id: `mixed-${index}`,
+  orientation: ['square', 'landscape', 'portrait', 'text'][index % 4],
+}));
+const mixedEditorialLayouts = editorialLayout.planEditorialLayouts(mixedEditorialInputs);
+assert(mixedEditorialLayouts[0].card.row <= 2, 'editorial solver left an excessive leading gap');
+for (let pair = 0; pair + 3 < mixedEditorialLayouts.length; pair += 2) {
+  const currentEnd = Math.max(
+    mixedEditorialLayouts[pair].card.row + mixedEditorialLayouts[pair].card.rowSpan,
+    mixedEditorialLayouts[pair + 1].card.row + mixedEditorialLayouts[pair + 1].card.rowSpan,
+  );
+  const nextStart = Math.min(
+    mixedEditorialLayouts[pair + 2].card.row,
+    mixedEditorialLayouts[pair + 3].card.row,
+  );
+  assert(nextStart <= currentEnd + 2, 'editorial solver introduced an excessive band gap');
+}
+
+let overlapRejected = false;
+try {
+  const valid = editorialLayout.getEditorialLayout('text', 0);
+  editorialLayout.validateEditorialLayouts(
+    [valid, { ...valid, name: 'intentional-overlap' }],
+    ['valid', 'intentional-overlap'],
+  );
+} catch {
+  overlapRejected = true;
+}
+assert(overlapRejected, 'editorial overlap validator did not reject colliding article boxes');
 
 // Build a tiny temporary ESM graph for pure procedural-generation modules.
 // This keeps geometry tests dependency-free: no Three.js or Astro installation is required.
@@ -82,7 +148,7 @@ try {
     const outputPath = path.join(tempRoot, relativePath.replace(/\.ts$/, '.mjs'));
     fs.mkdirSync(path.dirname(outputPath), { recursive: true });
     let output = transpile(fs.readFileSync(sourcePath, 'utf8'), relativePath);
-    output = output.replace(/from\s+(['"])(\.{1,2}\/[^'"]+)\1/g, (full, quote, specifier) => (
+    output = output.replace(/from\s+(['"])(\.{1,2}\/[^'"]+)\1/g, (_match, quote, specifier) => (
       `from ${quote}${specifier}.mjs${quote}`
     ));
     fs.writeFileSync(outputPath, output);
@@ -255,3 +321,4 @@ console.log('  galaxy structure+cloud geometry / soft radial envelope / view ori
 console.log('  article-star embedding constraints');
 console.log('  normal state path');
 console.log('  invalid transition rejection');
+console.log('  editorial layout families and placement variables');

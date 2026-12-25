@@ -3,6 +3,10 @@ title: 把博客造成一片星云
 description: 一篇关于这个博客本身如何被设计与建造的文章——状态机、确定性宇宙与可持续的隐喻。
 theme: engineering
 published: 2026-09-09
+media:
+  src: /media/field-portrait.svg
+  alt: 几何色块与字母 A 组成的抽象竖幅图像
+  orientation: portrait
 universe:
   offset: [2.4, 1.8, 0.6]
 ---
@@ -19,7 +23,7 @@ universe:
 
 封面、坍缩、大爆炸、飞行、进入文章、倒放返回——全部是一条显式的状态链：
 
-`cover → collapse → bigbang → cosmos → article-enter → article → article-return → cosmos`
+`cover → collapse → bigbang → cosmos → article → cosmos`
 
 没有定时器驱动的动画接力，没有"看起来差不多"的过渡。任何时刻你按浏览器后退，走的都是同一条状态机的合法边；进入文章和退出文章是**同一条相机曲线的正放与倒放**，粒子轨迹也完全相同。可逆性不是模拟出来的，是数学上保证的。
 

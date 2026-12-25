@@ -10,6 +10,11 @@ const posts = defineCollection({
     description: z.string(),
     theme: z.enum(THEME_IDS),
     published: z.coerce.date(),
+    media: z.object({
+      src: z.string(),
+      alt: z.string(),
+      orientation: z.enum(['portrait', 'landscape', 'square']),
+    }).optional(),
     // Optional: omitting universe.offset auto-places the article star deterministically.
     universe: z.object({
       offset: z.tuple([z.number(), z.number(), z.number()]),

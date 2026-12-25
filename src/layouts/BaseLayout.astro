@@ -21,7 +21,7 @@ const {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#02030a" />
+    <meta name="theme-color" content={pageKind === 'post' ? '#FFFFFC' : '#02030a'} />
     <title>{title}</title>
     <ClientRouter fallback="animate" />
   </head>

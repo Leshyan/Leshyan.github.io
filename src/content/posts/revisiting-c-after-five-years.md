@@ -3,6 +3,10 @@ title: 时过5年重温C
 description: C 从何而来？
 theme: engineering
 published: 2026-09-24
+media:
+  src: /media/architecture-landscape.svg
+  alt: 黑色、红色和米白色构成的抽象横幅图像
+  orientation: landscape
 universe:
   offset: [3.2, -1.6, 0.8]
 ---

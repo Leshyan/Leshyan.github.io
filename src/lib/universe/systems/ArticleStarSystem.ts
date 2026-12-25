@@ -1,16 +1,9 @@
 import * as THREE from 'three';
 import type { ArticleStarDefinition, ResolvedNebulaDefinition } from '../../../data/universe';
 import type { UniverseState } from '../core/UniverseStateMachine';
-import { UNIVERSE_CONFIG } from '../core/config';
 import { clamp01, smoothstep } from '../core/math';
 import { nebulaLocalToWorld } from '../core/nebulaTransform';
 import { themeColor } from '../render/materials';
-
-export interface ArticleFocusResult {
-  star: ArticleStarRuntime;
-  screenDistance: number;
-  worldDistance: number;
-}
 
 export interface ArticleStarRuntime {
   def: ArticleStarDefinition;
@@ -26,9 +19,6 @@ export class ArticleStarSystem {
   private readonly scene: THREE.Scene;
   private readonly stars: ArticleStarRuntime[] = [];
   private readonly sharedGeometry = new THREE.SphereGeometry(0.16, 16, 16);
-  private readonly projected = new THREE.Vector3();
-  private readonly viewDirection = new THREE.Vector3();
-  private readonly toStar = new THREE.Vector3();
   /** Ambient-brightness scale so total star glow stays constant as articles grow. */
   private readonly ambientScale: number;
 
@@ -89,39 +79,6 @@ export class ArticleStarSystem {
     return this.stars.find((star) => star.def.slug === slug) ?? null;
   }
 
-  getFocusCandidate(camera: THREE.PerspectiveCamera): ArticleFocusResult | null {
-    let best: ArticleStarRuntime | null = null;
-    let bestScreenDistance = Infinity;
-    let bestWorldDistance = Infinity;
-
-    camera.getWorldDirection(this.viewDirection);
-    for (const star of this.stars) {
-      this.toStar.subVectors(star.world, camera.position);
-      const worldDistance = this.toStar.length();
-      if (worldDistance > UNIVERSE_CONFIG.focus.articleWorldMax) continue;
-      if (this.toStar.dot(this.viewDirection) <= 0) continue;
-
-      this.projected.copy(star.world).project(camera);
-      if (this.projected.z < -1 || this.projected.z > 1) continue;
-      const screenDistance = Math.hypot(this.projected.x, this.projected.y);
-      if (
-        screenDistance < UNIVERSE_CONFIG.focus.articleLabelRadius
-        && (
-          screenDistance < bestScreenDistance
-          || (Math.abs(screenDistance - bestScreenDistance) < 0.01 && worldDistance < bestWorldDistance)
-        )
-      ) {
-        best = star;
-        bestScreenDistance = screenDistance;
-        bestWorldDistance = worldDistance;
-      }
-    }
-
-    return best
-      ? { star: best, screenDistance: bestScreenDistance, worldDistance: bestWorldDistance }
-      : null;
-  }
-
   updateAppearance(
     camera: THREE.PerspectiveCamera,
     state: UniverseState,
@@ -136,14 +93,14 @@ export class ArticleStarSystem {
       let visibility = 0;
       const selected = star.def.slug === selectedSlug;
 
-      if (state === 'cosmos' || state === 'article-enter') {
+      if (state === 'cosmos') {
         visibility = (0.025 + (1 - smoothstep(24, 60, distance)) * 0.92) * this.ambientScale;
         // A hovered index card ignites its star regardless of camera distance, so the
         // log and the universe answer each other while the camera stays at rest.
         if (state === 'cosmos' && highlightSlug !== null && star.def.slug === highlightSlug) {
           visibility = 0.92;
         }
-      } else if (state === 'article' || state === 'article-return') {
+      } else if (state === 'article') {
         // Focus mode: the selected star dissolves into its burst; siblings keep a
         // soft distance-aware glimmer instead of a hard dim, so the transition
         // out of the index reads as focusing rather than stars snapping off.
@@ -155,7 +112,7 @@ export class ArticleStarSystem {
       // The selected star shrinks into the blast origin as it dissolves, so its
       // disappearance reads as being drawn into the explosion.
       let collapse = 1;
-      if (selected && (state === 'article-enter' || state === 'article' || state === 'article-return')) {
+      if (selected && state === 'article') {
         visibility *= clamp01(selectedIntegrity);
         collapse = 0.1 + clamp01(selectedIntegrity) * 0.9;
       }
