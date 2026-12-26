@@ -1,34 +1,12 @@
 import * as THREE from 'three';
-import { THEME_RGB, type ThemeId } from '../../../data/themes';
-import { NEBULA_FRAGMENT, NEBULA_VERTEX, STAR_FRAGMENT, STAR_VERTEX } from './shaders';
+import { STAR_FRAGMENT, STAR_VERTEX } from './shaders';
 
-export const createStarMaterial = (pixelRatio: number, opacity = 1) => new THREE.ShaderMaterial({
+export const createStarMaterial = (pixelRatio: number) => new THREE.ShaderMaterial({
   uniforms: {
     uPixelRatio: { value: pixelRatio },
-    uOpacity: { value: opacity },
   },
   vertexShader: STAR_VERTEX,
   fragmentShader: STAR_FRAGMENT,
-  vertexColors: true,
-  transparent: true,
-  depthWrite: false,
-  blending: THREE.AdditiveBlending,
-});
-
-export const createNebulaMaterial = (
-  pixelRatio: number,
-  options: { opacity?: number; driftScale?: number } = {},
-) => new THREE.ShaderMaterial({
-  uniforms: {
-    uPixelRatio: { value: pixelRatio },
-    uOpacity: { value: options.opacity ?? 0 },
-    uTime: { value: 0 },
-    uFormation: { value: 0 },
-    uOrigin: { value: new THREE.Vector3() },
-    uDriftScale: { value: options.driftScale ?? 1 },
-  },
-  vertexShader: NEBULA_VERTEX,
-  fragmentShader: NEBULA_FRAGMENT,
   vertexColors: true,
   transparent: true,
   depthWrite: false,
@@ -54,6 +32,3 @@ export const createGlowTexture = () => {
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
 };
-
-export const themeColor = (theme: ThemeId): THREE.Color =>
-  new THREE.Color(`rgb(${THEME_RGB[theme]})`);

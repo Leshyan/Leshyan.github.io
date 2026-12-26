@@ -1,0 +1,13 @@
+---
+// Text whose lines may break only between phrases (lib/phrases.ts). Pair it with
+// `word-break: keep-all` on the element that holds it.
+import { phrases } from '../lib/phrases';
+
+interface Props {
+  text: string;
+}
+
+const pieces = phrases(Astro.props.text);
+---
+
+{pieces.map((piece, index) => <>{index > 0 && <wbr />}{piece}</>)}

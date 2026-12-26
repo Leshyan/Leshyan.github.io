@@ -1,6 +1,6 @@
 {
   "name": "nebula-blog",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,11 +12,13 @@
     "test:syntax": "node scripts/syntax-scan.mjs",
     "test:core": "node scripts/core-tests.mjs",
     "verify:offline": "npm run audit && npm run test:syntax && npm run test:core",
-    "verify": "npm run verify:offline && npm run check && npm run build"
+    "verify": "npm run verify:offline && npm run check && npm run build",
+    "icons": "node scripts/render-icons.mjs"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "^7.3.2",
     "astro": "7.3.2",
+    "budoux": "^0.11.0",
     "katex": "^0.19.0",
     "rehype-katex": "^7.0.1",
     "remark-math": "^6.0.0",

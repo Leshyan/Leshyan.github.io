@@ -1,122 +1,21 @@
 ---
-import { getCollection } from 'astro:content';
-import { NEBULAE, type ArticleStarDefinition } from '../data/universe';
-import { THEME_RGB } from '../data/themes';
-import { autoArticleOffset, resolveNebulaLayout } from '../lib/universe/core/galaxyLayout';
-import { editorialLayoutStyle, planEditorialLayouts, type EditorialOrientation } from '../lib/universe/ui/editorialLayout';
+import ArticleIndex from './ArticleIndex.astro';
 import '../styles/tokens.css';
 import '../styles/universe-shell.css';
-
-const resolvedNebulae = resolveNebulaLayout(NEBULAE);
-const radiusByTheme = new Map(resolvedNebulae.map((nebula) => [nebula.id, nebula.radius]));
-
-const posts = (await getCollection('posts')).sort((a, b) => a.id.localeCompare(b.id));
-const takenOffsets = new Map<string, [number, number, number][]>();
-const articleStars: (ArticleStarDefinition & { published: Date })[] = posts.map((post) => {
-  const explicit = post.data.universe?.offset;
-  const radius = radiusByTheme.get(post.data.theme) ?? 12;
-  const taken = takenOffsets.get(post.data.theme) ?? [];
-  const offset = explicit ?? autoArticleOffset(post.id, radius, taken);
-  if (!takenOffsets.has(post.data.theme)) takenOffsets.set(post.data.theme, []);
-  takenOffsets.get(post.data.theme)!.push(offset);
-  return {
-    slug: post.id,
-    title: post.data.title,
-    subtitle: post.data.description,
-    theme: post.data.theme,
-    media: post.data.media,
-    offset,
-    published: post.data.published,
-  };
-});
-
-const indexArticles = [...articleStars].sort((a, b) => b.published.getTime() - a.published.getTime());
-const hasCJK = (text: string) => /[\u3400-\u9fff\uf900-\ufaff\uff00-\uffef]/.test(text);
-const editorialLayouts = planEditorialLayouts(indexArticles.map((article) => ({
-  id: article.slug,
-  orientation: (article.media?.orientation ?? 'text') as EditorialOrientation,
-  title: article.title,
-  description: article.subtitle,
-  isCjk: hasCJK(article.title),
-})));
 ---
 
-<div id="universe-shell" class="universe-shell" transition:persist="nebula-universe">
-  <canvas id="universe-canvas" aria-label="Interactive nebula universe"></canvas>
+<div id="universe-shell" class="universe-shell" transition:persist="universe-shell">
+  <canvas id="universe-canvas" aria-label="Interactive star field"></canvas>
 
   <div id="cover-sky-layer" class="cover-sky-layer" aria-hidden="true"></div>
   <div id="index-paper-layer" class="index-paper-layer" aria-hidden="true"></div>
 
   <div id="cursor-glow" class="cursor-glow" aria-hidden="true"></div>
 
-  <nav id="universe-index" class="universe-index" aria-label="Article index">
-    <div class="universe-index__inner">
-      <header class="universe-index__topline" aria-label="Index summary">
-        <span class="universe-index__topline-label">INDEX</span>
-        <span class="universe-index__topline-rule" aria-hidden="true"></span>
-        <span class="universe-index__topline-count">{String(indexArticles.length).padStart(2, '0')} NOTES</span>
-      </header>
-
-      <section class="universe-index__catalogue" aria-label="Notes">
-        <div class="universe-index__catalogue-head" aria-hidden="true">
-          <span>NO.</span>
-          <span>COMPOSITION / NOTES</span>
-          <span>TOPIC</span>
-          <span>DATE</span>
-        </div>
-        <div class="universe-index__cards">
-          {indexArticles.map((article, index) => {
-            const orientation = (article.media?.orientation ?? 'text') as EditorialOrientation;
-            const layout = editorialLayouts[index];
-            return (
-            <a
-              class:list={[
-                'universe-index__card',
-                `is-${orientation}`,
-                { 'is-reverse': index % 2 === 1, 'is-cjk': hasCJK(article.title) },
-              ]}
-              style={`--star: ${THEME_RGB[article.theme]}; --index-delay: ${0.16 + index * 0.12}s; ${editorialLayoutStyle(layout)}`}
-              href={`/posts/${encodeURIComponent(article.slug)}`}
-              data-slug={article.slug}
-              data-layout={layout.name}
-              data-composition={layout.composition}
-              data-text-rows={layout.textRows}
-            >
-              <span class="universe-index__number">{String(index + 1).padStart(2, '0')}</span>
-              {article.media && (
-                <figure class="universe-index__media">
-                  <img src={article.media.src} alt={article.media.alt} loading="lazy" decoding="async" />
-                  <figcaption>{String(index + 1).padStart(2, '0')} / {article.media.orientation}</figcaption>
-                </figure>
-              )}
-              <span class="universe-index__copy">
-                <span class="universe-index__theme">{article.theme}</span>
-                <span class="universe-index__name">{article.title}</span>
-                <span class="universe-index__desc">{article.subtitle}</span>
-                <time class="universe-index__date" datetime={article.published.toISOString()}>{article.published.toISOString().slice(0, 10)}</time>
-              </span>
-              <span class="universe-index__mark" aria-hidden="true"></span>
-            </a>
-            );
-          })}
-        </div>
-      </section>
-    </div>
-  </nav>
-
-  <nav class="universe-fallback" aria-label="Articles">
-    <p>Browse articles directly.</p>
-    <div>
-      {posts.map((post) => <a href={`/posts/${encodeURIComponent(post.id)}`}>{post.data.title}</a>)}
-    </div>
-  </nav>
+  <ArticleIndex />
 
   <div id="universe-vignette" class="universe-vignette" aria-hidden="true"></div>
 </div>
-
-<script is:inline define:vars={{ articleStars, nebulae: resolvedNebulae }}>
-  window.__NEBULA_CONTENT__ = { articleStars, nebulae };
-</script>
 
 <script>
   import { bootUniverseShell } from '../lib/universe/ui/universeShellRuntime';

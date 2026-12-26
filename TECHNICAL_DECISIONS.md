@@ -1,128 +1,160 @@
-# Technical decisions — Nebula Blog v0.4
+# Technical decisions
 
-## Astro + direct Three.js
+## Astro, with Three.js for the cover only
 
-Astro owns content, static article routes, SEO and client navigation. Three.js owns one persistent scene. There is intentionally no React/R3F layer between the document and render loop.
+Astro renders every page as static HTML. Three.js draws one thing: the cover star field, from the first paint until the collapse. There is no React or R3F layer.
 
-This keeps article rendering server/static-friendly while allowing the WebGL world to remain a single long-lived imperative runtime.
+The site used to keep a persistent 3D universe behind the index: topic galaxies, article stars, a camera sway, a fly-in on article entry. Once the index moved onto opaque paper, none of it could be seen; it only cost GPU time and code. It was removed. The cover keeps what makes it work: the gathering under the pointer, the collapse into the click, and the paper burst from that point. Then the engine disposes itself and releases its WebGL context (`forceContextLoss`), so the index runs on no GPU at all.
 
-## Persistent renderer
+## The cover
 
-The spatial metaphor depends on continuity. `UniverseShell` is persisted across Astro navigation, so route changes do not recreate the renderer, camera or galaxy world.
+- **A circular reservoir, not the viewport.** Stars are sampled in a disk whose radius exceeds the screen's half-diagonal. The browser sees a crop of a larger field, so stars from beyond every edge are pulled in and the collapse carries a round envelope, not a screen-shaped one. Resizing scales the disk uniformly, so it never turns into an ellipse.
+- **Deterministic.** Star positions come from a seeded PRNG; the runtime contains no `Math.random()`.
+- **States.** `cover → collapse → bigbang → index`, published on `<html data-universe-state>` and read by CSS. The `index` state begins when the paper circle covers every viewport corner (read from the running clip-path), so the index never appears over a half-covered sky.
+- **Once per load.** The cover plays only when a page load lands on the home page. Coming back from an article shows the index directly; it does not replay the collapse.
 
-## WebGL first, replaceable simulation systems
+## The index: half-year blocks, each solved
 
-The production path targets Three.js `WebGLRenderer`. Particle systems are isolated behind system boundaries so a later WebGPU/compute implementation can replace high-density simulation without changing route or content ownership.
+The first index placed entries with a constraint solver: candidate boxes per pair of posts, text height estimated from character counts, scores for asymmetry and stagger, and a runtime audit of the rendered rectangles. The asymmetry was intended, and right; the method was not. Positions changed with every new post, so nothing lined up down the page. Text heights were guesses (the runtime audit itself reported a collision on the live content). Images were cropped to declared aspect ratios.
 
-A graphics initialization failure has a content fallback: the site remains navigable as ordinary pages.
+A plain list or table of contents was tried and rejected as ordinary; most blogs are one.
 
-## Explicit state machine
+The second index replaced the solver with a programme in Karl Gerstner's sense: rows counted from the oldest post alternated between a pair (an eight and a four) and a triple (three fours). It was stable, but it put posts into rows in publication order, whatever they were, so a short text post could stand beside a tall portrait and leave most of its field empty. On a 30-post test, 43% of the picture bands were white, and seven rows of twelve were more than 40% white. The templates were right; the order was the problem.
 
-The normal interactive path is:
+The index now keeps the templates and lets a solver choose which posts share a row, within a bound the reader can see: posts are grouped by half-year. Half-years follow each other newest first and never mix; within one, the arrangement is free. On the same 30 posts, 18% of the picture bands are white, no row is more than 40% white, no field with content is more than half white, and two rows leave one deliberate empty field each, in different thirds.
 
-`cover -> collapse -> bigbang -> cosmos -> article -> cosmos`
+The Swiss tradition it follows:
 
-Normal transitions are validated. Direct-URL restoration and navigation-failure recovery are explicit force operations rather than hidden transition exceptions.
+- Tschichold's *ordered asymmetry*: the page is asymmetric, but every edge lands on a column of one grid, and white space is an active part of the page, not what is left over.
+- Ruder's contrasts: large against small, full against empty.
+- Müller-Brockmann's grid: pictures take different numbers of fields, and some fields stay empty on purpose.
+- Gerstner's *programmes*: a few constants and rules that select among them.
 
-## Deterministic procedural generation
+None of these asks for uniformity. A grid of equal frames, every picture cut to one height, would be the card grid most blogs already use. What the tradition does ask is that differences look decided: an edge either lines up or differs clearly, white space has the shape of the grid, and masses alternate rather than pile up.
 
-Cover stars, background stars and galaxy layers use seeded PRNGs. There is no `Math.random()` in the universe runtime.
+### Forms and templates
 
-Benefits:
+Posts take one of three forms, decided by their frontmatter (`entryKind`):
 
-- stable world layout across sessions;
-- reproducible visual debugging;
-- article navigation does not depend on a particle transition;
-- geometry can be statistically regression-tested without a browser.
+| Form | Has | Picture | Caption |
+| --- | --- | --- | --- |
+| cover | title + image | the image | number, topic, date · title · summary |
+| text | title only | the title, set large | number, topic, date · summary |
+| image note | image only | the image | the one-sentence description, nothing else |
 
-## Circular cover reservoir instead of viewport sampling
+Every form has the same anatomy: a picture standing on the row's line, a rule, and a caption hanging from it. Two text posts may share a field: the newer is then a whole small field (title, rule, caption) set above the older one's title, which stands on the row's line like any picture, its caption hanging below. An earlier version stacked text posts whole above the rule; their meta lines and summaries then sat above the line while the captions beside them hung below it, and the row had two reading lines.
 
-A rectangular viewport must not become the physical boundary of the simulated star field. Cover stars are sampled inside a circular disk whose radius exceeds the screen half-diagonal. The browser sees a crop of that larger field.
+Fields are four or eight columns wide, on the thirds of the twelve-column frame. A row is three fours; an eight and a four (the eight only for a landscape image); two fours; or one field. Two text posts share a field only when they are neighbours among their half-year's text posts, so it reads in order.
 
-Stars outside the visible rectangle can therefore flow inward under pointer gravity, and the collapse carries a circular spatial envelope rather than a screen-shaped one. Resize scales the reservoir uniformly so it never becomes an ellipse.
+Two other measures were tried and left out. Spans of three, five, seven and nine columns would give every field a different caption measure and break the thirds the rows are read by. A full-width field, as a third scale for wide landscapes, gave the page's largest emphasis to whichever post happened to have a wide image, read as a blog's hero image, and put a full-width hairline just above the half-year rules it competed with.
 
-## Article index instead of free flight
+The masthead is "Index" alone, set like a field four columns wide: the word stands on a 2px rule the width of a field, and the newest half-year's name and count hang from it. The title is sized from the frame (`max(72px, 14cqi)`), so the word always fills about 95% of its four columns; its box is trimmed to its baseline with `text-box`, so the rule stands as far from the type as a field's rule from its picture. A rule across the frame cut the white beside "Index" from the white below it, leaving two spaces where there should be one; the field-wide rule stops where the field does, and the white flows round its end. Below 640px, where text fields take the full width, the rule does too. An earlier version let the newest half-year set one post beside "Index", on the same line; the masthead then read as a row of posts, and the rest of the page depended on which post the solver took out of it.
 
-The earlier edition navigated the cosmos in first person: pointer lock for view, WASD for translation, and article entry by centering a star in view. That input model was desktop-keyboard-and-mouse only, left touch devices with a state machine they could enter but never operate, and demanded a learning curve before a single article could be read.
+### What a layout costs
 
-v0.4 replaces free flight with a **server-rendered article index**:
+`layoutIndex` (`lib/editorial.ts`) compares layouts by a cost counted in fields (one unit is a four-column field 400px tall, in the 1240px frame):
 
-  - the cosmos state presents a twelve-column editorial composition of real `href` links, with image orientation selecting the module shape and each galaxy's hue available as an accent (`THEME_RGB` is the single color source for both DOM and WebGL);
-- the index is ordinary markup — crawlable, no-JS safe, and identical on desktop and touch;
-- Astro's ClientRouter intercepts card clicks into the same navigation guard, so programmatic entry, Back/Forward and direct links share one state machine;
-- the cover ritual (gather → collapse → Big Bang) is retained, while article entry and return use direct document typography transitions;
-- the camera holds a deterministic idle sway behind the index so the scene stays alive without any input-driven motion.
+- **void**: the white a field leaves in its row's band, as a share of the field, squared and weighted by the field's size. A step between a portrait and a landscape costs little; a short text beside a tall portrait costs a lot. White above text counts about a third more: over a picture it reads as a step, over a line of type as a gap. At double, the layout preferred an empty field to a title with white above it, and two such fields could meet across a half-year's break.
+- **empty**: unused four-column fields in a row, squared: one is a deliberate empty field, two side by side are a hole. It is weighted by the row's height when that is more than a unit, so it counts the white left, not the fields. In a half-year's last row it counts twice (**closing**): there its white runs on into the space before the next half-year's rule and reads as one hole. An empty field is then put in a half-year's first row, where the rule above it closes it. Weighting by area alone made an empty field beside a short row of text titles nearly free, and the 30-post fixture then left six; with a floor of one unit it leaves two.
+- **monotony**: a row whose fields all look alike (three portraits, three landscapes).
+- **small**: a wide image (3:2 or wider) set in four columns, where it reads as a stamp.
+- **texts**: two text columns in one row.
+- **near miss**: a row whose pictures had to be fitted (below).
+- **repeat**: a row in the same template as the one above it, except eight-and-four rows, which alternate their wide side anyway.
 
-The spatial metaphor now answers "where am I" (the galaxies) while the index answers "what can I read" explicitly. `core/navigation.ts` remains as a tested pure module so a future touch-native flight layer can reintroduce camera-relative movement without redesigning it.
+The constants are few. They were set by building a 30-post fixture and its 2-, 6- and 12-post subsets and looking at the pages, then checking the white-space figures above. The core tests pin the properties the layout must have, not the constants.
 
-The index layout is data-driven. `editorialLayout.ts` generates candidate placements, estimates copy height from title and description metrics, rejects collisions and out-of-bounds boxes, then scores valid pairs for asymmetry, column spread, image weight, stagger, composition direction and compactness before serializing CSS variables on each article link. Native CSS Grid/Subgrid supplies the shared column tracks, and fluid `clamp()` tokens preserve the rhythm across widths. Image-bearing and text-only articles therefore share the same twelve-column system. Portrait and square media receive row budgets derived from their column width and aspect ratio, while copy receives enough rows for its theme, title, description and date. Future content does not add article-specific layout code. Its validator fails the build when article boxes, child boxes, media aspect budgets, or the red mark/media relationship collide. A browser-side audit repeats the check against rendered rectangles after the index becomes visible and reports any CSS-induced escape or overlap in the console.
+### Solving
 
-The document boundary is intentionally split. `UniverseShell.astro` prepares content and renders markup, `universeShellRuntime.ts` assembles route modules, and the individual UI modules own navigation, paper reveal, highlight behavior and rendered-layout audits. Shared sacred-white and editorial accent values live in `styles/tokens.css`, so a palette change does not require editing route logic.
+Each half-year is solved exactly, by dynamic programming over subsets of its posts. Every row holds the newest post not yet placed, so rows come out in the order they are shown, and a row's cost may depend on the row above (repeat). A half-year of more than fourteen posts is cut by date, from its oldest posts, into parts of fourteen. A second pass sets each row: the wide field left or right, three fours stepping up or down (never peak or valley), the empty field of two fours left or right. It is also exact, by dynamic programming along the rows, and avoids a text field under a text field and an empty field under an empty field, so the masses of a block alternate. Half-years are set oldest first, each one's last row against the first row of the half-year below it: an empty field may not stand over an empty field across a break either, and since a new post never changes an older half-year, the row below is fixed when a half-year is set. The worst case, fourteen text posts in one half-year, takes about 0.7 s at build time; a usual half-year takes milliseconds.
 
-## Galaxy model and orientation
+A new post changes only its own half-year: every other block keeps its exact layout (`core-tests.mjs` checks this for every count from 1 to 30).
 
-The earlier prototype accidentally built disks in X/Z, while the initial camera primarily looked along -Z; most galaxies were therefore seen close to edge-on and read as long rectangular strips.
+Text heights are estimated from the characters (a CJK glyph an em wide, a Latin one about half) at the index's type sizes. On the 30-post fixture the estimated heights of text fields are within 2px of the rendered ones at 1440px. They only rank layouts: the grid places everything, so an estimate that is off makes a layout less good, never broken.
 
-The final procedural model is constructed in local X/Y:
+Each half-year opens with a 2px rule, heavier than a field's hairline. From it hang the half-year's name (2026 Jul–Dec), at a section head's size (22px), and its count, in the meta line's voice: across the frame for the older ones, which break the page; four columns under "Index" for the newest. The space above an older one is half again a row's, the space below half a row's, so the break reads as one. It tells the reader where the order is free. The name was once the red 11px meta voice, the size of every caption's date, and did not read as a heading; under "Index" it then read as a subtitle of the word.
 
-- flattened central spheroidal bulge;
-- logarithmic-style spiral-disk population;
-- sparse soft stellar halo;
-- separate diffuse cloud layer with arm-following clumps;
-- Z used only as physical thickness.
+### Picture heights: free, except near misses
 
-Each topic receives an explicit 3D quaternion orientation. Offline tests reject configurations that become near edge-on from the initial view and reject distributions with strong rectangular-corner occupancy.
+Each row is its own CSS grid on the frame's columns, with four grid rows, and each field spans them through `subgrid`: the title of the upper of two text posts, that post's caption, the picture, the caption. Pictures end at the foot of the third, so all pictures in a row stand on one line. Captions hang from a hairline rule in the fourth, so every number, date and title in a row starts at the same height. This is the catalogue convention: images of different proportions over a common baseline, text hanging from it.
 
-## Big Bang as the true formation origin
+- **Two text posts in a field.** With two grid rows, the upper post's rule floated with the length of its summary: two such fields side by side had their upper rules 22px apart, which reads as an error. Its title and caption now have grid rows of their own, shared across the row, so those rules line up too. The first grid row is flexible, so a picture taller than the three rows it spans lengthens that one alone, and the two posts of a column stay together at its foot.
+- **Titles stand by their baseline.** A title set as a picture, and the article page's title, is trimmed at its foot to the alphabetic baseline (`text-box: trim-end cap alphabetic`), so its letters stand on the same line as an image's foot. Without it, the line box's descent space put the baseline 19px above the cover's foot.
 
-Galaxies are not finished objects scaled up from zero. Both galaxy layers receive the actual clicked Big Bang world point.
+Images keep their own aspect ratio, so the pictures of a row differ in height, and their tops form a stepped edge with white above the shorter ones. That is kept: it is the contrast of large and small. What is not kept is a near miss: a square in four columns beside a 2:1 landscape in eight is a few pixels shorter, and a step like that reads as an error. `fitHeights` finds them at build time: when the pictures of a row are within a tenth of each other's height, the taller ones take the height of the shortest of their group, keeping their field's width, cropped top and bottom alike (`object-fit: cover`), by a tenth of their height at most. Heights further apart stay as they are, and nothing else is ever cropped. An earlier version scaled the taller picture down instead of cropping it; it then left its column edge, doubling the gutter on one side and leaving the rule overhanging it. The threshold was a fifth; that also fitted a 4:5 portrait beside a 2:1 landscape, a clear step of about a sixth. The comparison uses the 1240px frame's geometry; the CSS then computes the matched height exactly at every width from the frame width (`100cqi`) and the field it matches. Since a fitted picture loses part of itself, the layout costs a near miss and avoids it where it can.
 
-Because each Points object belongs to an oriented/transformed galaxy group, that world point is converted with the object's complete inverse world transform before being sent to the shader. At formation 0, every layer therefore begins at exactly the same world-space point. Formation then follows staggered curved trajectories toward final particle coordinates.
+Image shape (portrait, square, landscape) and ratio are read from the file's intrinsic size through Astro's `image()` schema helper, so there is no `orientation` field to keep in sync.
 
-The galaxy object's world transform remains fixed. Only subtle shader-local drift is applied after particles form; there is no object-level spin that would invalidate article-star positions or move the formation origin.
+A text post's title is set at one display size whatever its field's width, taken from the frame (`clamp(26px, 4cqi, 50px)`), so its measure against the four columns holds at every width. A CJK title is set about an eighth smaller: its glyphs fill the em box and read larger and heavier than Latin at the same size. Large Latin titles are pulled left by their side bearing, as "Index" is. An earlier version sized the title from its field (an eighth of its width), which gave the same element two sizes depending only on the row it fell into.
 
-## Two-layer galaxies
+Container queries sit on the index page, not on the field: containment on the field would break `subgrid`, and on the picture or caption it would trap the stretched link.
 
-Structural stars/dust and diffuse cloud haze intentionally have separate geometry, attributes, opacity and point-size behavior. They share world transform and formation origin but not rendering implementation.
+### Narrow screens
 
-This avoids turning one shader into an all-purpose material and leaves a clean future replacement point for volumetric noise or compute-driven gas.
+Below 640px every field takes its own line, flush left, where reading starts. Upright pictures (portraits, squares) take two thirds of the width, so they keep to the screen's height; their rule and caption take the full width, as every other field's do. An earlier version set upright fields, caption included, flush left or flush right by their place in publication order; on a phone the alternation read as random, and the captions were left about 230px wide. Landscapes take the full width (at two thirds a landscape becomes a thumbnail), and so does text; its title is set larger against the narrow frame (`clamp(30px, 9cqi, 40px)`, CJK an eighth smaller), so it keeps its scale against the cover titles instead of reading as a list. The top and foot lines become a rule across the frame with the name and the note hanging from it, as everywhere else on the page.
 
-## Direct article transition
+### Type and colour
 
-Article navigation uses the document layer. The article page keeps `#FFFFFC` opaque from its first frame and animates only the top line and article content. The persistent universe is hidden on post routes, so the old nebula and the article surface never compete during a route change.
+One grotesk family. One red, for numbers, the years, the tally of articles and images, and the hover/focus state; on the article page also for INDEX, links and code keywords. A hairline rule per field; on hover or focus a red rule is drawn across it, painted as a second background layer so it sits over the black rule instead of under a border, and the title of the post pointed at turns red: the caption's title under a picture, a text post's title, or, of two text posts in a field, that post's title and rule alone. An image note's sentence is set in the voice of a caption, small and regular, so it reads as a caption to its image, not as a headline. The page opens and closes with the same line, edge to edge: the name flush left, the years (top) or the tally (foot: articles and image notes, counted apart, since only articles are numbered) flush right, and between them a rule that stops the same distance short of each, about a word or two (7em). The tally once stood at the top, a few lines above the newest half-year's count, and two counts so close read as one repeated. Image notes are counted as images, since "notes" may also be a post's topic. The rule is judged against the words beside it, so it is centred between them, not on the frame, and it runs through the middle of their capitals: the words are trimmed to their cap height (`text-box`) and centred on it. Earlier versions put the rule on the middle third with the note flush left on the last third, which stopped short of the frame's right edge and pushed the rule visually right, then with the note flush right, which left the rule short and far from the name. Each half-year's count is the same tally.
 
-## Route/visual two-phase commit
+Sizes keep to a short scale, after Vignelli's few sizes far apart: 11px for the top, foot and meta lines; 14 for summaries, code, tables and footnotes; 17 for running text, the standfirst and an image note's sentence on the index; 22 for caption titles, section heads, half-year names and an article note's sentence. On phones the middle steps are 16 and 20. Above them stand the display titles, sized from the frame: a text post's title (about 50px at 1440, CJK 44), the article title (62, CJK 55) and "Index" (about 174). Before, fifteen sizes stood a pixel or three apart (16.6 and 17, 19 and 19.6, 22 and 25.5) and read as error, not contrast. The scale's own large step, 44, was tried for the display titles too; it took the opening's impact, and the larger titles were kept. The standfirst is set at the text's size in the muted ink, so the opening has two sizes, the title's and the text's.
 
-Article navigation uses document-level typography transitions. The persistent 3D universe is hidden on post routes, and the return path restores the settled paper layer before the index typography appears.
+### Chinese line breaks
 
-Cover-to-index typography uses a geometry-based paper coverage milestone. The index begins its fade when the expanding paper circle reaches every viewport corner, while pointer interaction remains disabled until the universe reaches `cosmos`. This keeps visual timing independent from the longer particle formation timeline.
+Browsers may break Chinese text between any two characters, so `text-wrap: balance` split titles inside words (「把博客造 / 成一片星云」). Titles and summaries are now cut at build time into the pieces a line may break between, with `<wbr>` between them and `word-break: keep-all` in CSS. A piece boundary is where both BudouX's phrase model and the ICU word dictionary (`Intl.Segmenter`) see one: BudouX alone splits some words (工|具), ICU alone splits words newer than its dictionary (博|客), and together they rarely split one. Both, though, cut beside function words, and `text-wrap: balance` then took the cut nearest the middle: 「为什么我又 / 开始写博客」. So a line also never ends on a one-character preposition, adverb or numeral (把, 又, 三), which lead into the next word, nor begins with a particle or suffix (的, 了, 性, 化), which closes the one before: 「为什么我又开始 / 写博客」, 「确定性」. A piece wider than its line still breaks.
 
-This prevents a temporal mismatch where old article DOM, new home CSS and persistent WebGL state briefly disagree—the root cause of the faint cover-title flash seen in the earlier prototype.
+Between Chinese and Latin letters or figures, clreq (6.3.3) asks for a little space, no more than a quarter of a character. Both pages ask the browser for it (`text-autospace: normal`), so posts need not type a space; Chrome sets an eighth of an em. It does not set it across a `<wbr>`, which it treats as a character, so a line does not break between Chinese and Latin set solid either (「时过5年 / 重温C」). Running text in a Chinese post (`lang="zh-Hans"` on the article) is justified, as clreq asks of Chinese text (6.2.2), and set with `text-wrap: pretty`, so a paragraph does not end on a word or two alone.
 
-The article CSS entrance animation uses `backwards`, not `both`; return explicitly cancels that animation. This prevents animation fill priority from overriding state-driven opacity during exit.
+### Numbers
 
-## Navigation failure recovery
+Articles are numbered chronologically (the oldest is 01) and listed newest first, so a number identifies a post permanently. Image notes are not numbered: their field is the image and one sentence, and numbering articles only keeps the visible sequence free of gaps.
 
-The Astro loader wrapper is treated like a transaction. If the requested document cannot be prepared, the engine restores whichever document remained mounted. A network/load failure therefore cannot strand the camera or star burst in an impossible intermediate state.
+## Image notes
+
+An untitled post was not representable before: the schema required a title. `title` is now optional, and a post without one must carry `media` (enforced by a Zod `refine` at build time and by the offline audit). Its `description`, one sentence, stands in for the title everywhere: the index, the page `<title>`, the article heading. On its article page the image stands in the reading column and the sentence hangs from the hairline below it, in a caption's voice.
+
+## The article page
+
+The same page as the index, with a different measure. It keeps the index's paper, ink, red, frame and lines. The index is scanned and sets many short captions; the article is read, in one column of about 600px at 17px, 30–36 Chinese characters a line.
+
+- **Columns.** From 920px the twelve columns divide into a margin column (1–4) and a reading column (5–10; 5–11 below 1100px, where six columns fall under 500px). Columns 11–12 stay open. The margin column holds what is about the text: the cover, the number, topic and date, and the section heads.
+- **Opening.** It is set like an index field: what stands on a rule, the rule, what hangs from it.
+  - The cover stands in the margin column and the title in the reading column. Their feet are 14px above one heavy rule, which runs from column 1 to the end of the reading column.
+  - The meta line hangs under the cover and the standfirst under the title, 15px down, cap height to cap height (`text-box`).
+  - A text article is the same page without the cover, so its meta line keeps its place.
+  - An image note's image stands in the reading column on a hairline. A landscape runs on to column 12; from 920px an upright image ends on a column line, a portrait four columns wide and a square six, as on the index; below 920px it stays within 80% of the window's height. The sentence hangs from the hairline in a caption's voice.
+- **Cover placement.** Four placements were mocked up:
+  - a full-bleed band above the title: it crops every cover to one ratio and pushes the title below the first screen;
+  - the cover at the head of the reading column: the cover is read before the title;
+  - the cover after the standfirst: it stands between the opening and the text;
+  - the cover in the margin column: it keeps its proportions, stays in the first screen with the title, and takes the place an index field gives it, a picture standing on a rule. This one was chosen.
+- **Section heads.** An `h2` is placed in the margin column and the element after it in the reading column. Grid auto-placement puts the two on one row, so the text starts level with its head and the Markdown needs no wrappers. A hairline runs over both, as wide as the opening's rule. The head draws it (`::before`) and sizes it from the frame (`100cqi`), since the head itself is only four columns wide.
+- **Code.** Shiki highlights it with a three-rule theme whose colours are CSS variables, set in `article.css`: keywords red, comments grey, everything else ink, operators included. This replaces github-dark, whose colours were overridden by attribute selectors on inline styles. Code stands on the paper between two light rules, as a table's rows are ruled, and keeps to the reading column; a longer line scrolls inside it. Inline code is set in the monospace alone. An earlier version set code on a flat grey panel as wide as its code, up to column 12: the grey was the site's only tone, and the panels' widths changed from one block to the next. Tables keep to the reading column too. Fences tagged `C` are aliased to `c`.
+- **Narrow screens.** One column:
+  - the cover above the title (upright covers two thirds wide, as on the index);
+  - the rule, the meta line, the standfirst;
+  - the text, at most 38em wide, with each section head above its text on its hairline; the hairlines run to the frame's edge, as the opening's rule does, so the page has one right edge for rules.
+  - The title is close to twice a section head's size (`clamp(38px, 11cqi, 46px)`, CJK `clamp(34px, 10cqi, 40px)`, heads 20px below 640px): at 390px it was 28px against the heads' 22px, and the two read as one level.
+- **Thematic breaks.** A Markdown `---` is a short rule at the head of the text, a column of the frame wide (one of twelve from 920px, one of six below). Drawn across the page like a section head's hairline, it read as a section whose head was missing.
+- **Short pages** close at the foot of the window: the page is a flex column and the foot line takes the space left above it.
+- **Removed:** the article's own inks (a blue-grey ink and body colour, a second red, a cream code surface), the red bar beside the header, and the INDEX/READING top line.
+
+## Links
+
+Each field is an `<article>` with one link, on the title. The link's `::after` is stretched over the field, so a click anywhere (image included) follows it, while screen readers hear one link named by the title. Keyboard focus looks like hover (red rule, red title) and also underlines the title. Astro's `ClientRouter` handles these links like any other.
+
+## Route transitions
+
+Article entry fades the index typography out and the article's in, over an opaque white surface; the shell is hidden on article routes, so nothing from the cover can flash through. Returning sets a `return` marker that slows the index fade-in. The marker lives on `<html>`, which Astro replaces on every swap, so the runtime keeps it and re-applies it after the swap, before the new document is painted.
+
+The loader wrapper treats navigation as a transaction: if the next document fails to load, the return marker is undone and the mounted article stays visible.
+
+## Fallbacks
+
+- **No WebGL:** the cover is skipped and the index shown.
+- **No JavaScript:** a `<noscript>` style shows the paper and the index at once.
+- **Reduced motion:** fewer stars, a shorter collapse, an instant paper burst, and the index without its staggered reveal.
 
 ## Content ownership
 
-Topic IDs live in `data/themes.ts`; types and the Astro schema derive from them. Article title, description, theme and local galaxy offset live only in Markdown frontmatter. Runtime article-star definitions are derived from the content collection.
-
-## Submission and buffer discipline
-
-Invisible groups are actually marked `visible = false`; setting shader opacity to zero alone would still issue draw calls and execute vertex shaders.
-
-CPU-mutated particle positions use `DynamicDrawUsage`. Galaxy vertex motion during formation happens in the shader. Frustum culling is disabled only while shader-space formation invalidates final CPU bounds and is restored once galaxies reach their final geometry.
-
-## Adaptive layout and the nine-theme ceiling
-
-Two scaling axes are deliberately made adaptive instead of hand-tuned, and one is capped:
-
-- **Galaxy placement** — explicit positions are honored for backward compatibility, but a theme may omit `position`; `galaxyLayout.ts` then slots it deterministically onto fixed camera-reachable rings, checking separation against every already-resolved galaxy. Core tests verify separation for both the real configuration and nine synthetic unpositioned themes, so adding a theme requires no manual spatial bookkeeping.
-- **Article stars** — `universe.offset` is optional in frontmatter; omitted stars are placed by a deterministic hash sampler inside the disk with collision retries, tested for determinism and 40-star density.
-- **Theme ceiling** — `MAX_THEMES = 9` is a hard architectural limit, not a suggestion. One theme is one galaxy and one legend entry; beyond ~9 the spatial metaphor stops informing navigation. Finer classification belongs to future tags, which are pure text and need no galaxies.
-
-## Reduced motion
-
-Reduced-motion mode lowers particle counts and shortens transition durations. It preserves the spatial information architecture rather than merely disabling CSS animation.
+Frontmatter is the only source of post metadata. Topic labels live in `data/themes.ts`. Post files are flat because the route is a single `[slug]` segment.

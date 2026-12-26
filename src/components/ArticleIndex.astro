@@ -1,0 +1,73 @@
+---
+import { getCollection } from 'astro:content';
+import IndexField, { type IndexItem } from './IndexField.astro';
+import { entryKind, layoutIndex, numberEntries } from '../lib/editorial';
+import '../styles/editorial.css';
+import '../styles/article-index.css';
+
+const posts = await getCollection('posts');
+const items: IndexItem[] = numberEntries(posts).map(({ entry: { id, data }, number }, order) => ({
+  id,
+  data,
+  number,
+  order,
+  kind: entryKind(data),
+  ratio: data.media && data.media.src.width / data.media.src.height,
+  title: data.title,
+  description: data.description,
+  published: data.published,
+}));
+const { blocks } = layoutIndex(items);
+const pad = (count: number) => String(count).padStart(2, '0');
+// Articles and image notes are counted apart, since only articles are numbered. The
+// notes are counted as images: "notes" may be a post's topic.
+const tally = (entries: IndexItem[]) => {
+  const images = entries.filter(({ kind }) => kind === 'image').length;
+  return [`${pad(entries.length - images)} articles`, ...(images ? [`${pad(images)} images`] : [])].join(' · ');
+};
+const period = (key: string) => {
+  const [year, half] = key.split('-');
+  return `${year} ${half === '1' ? 'Jan–Jun' : 'Jul–Dec'}`;
+};
+const members = (rows: (typeof blocks)[number]['rows']) => rows.flatMap(({ fields }) => fields.flatMap(({ entries }) => entries));
+const years = posts.map(({ data }) => data.published.getUTCFullYear());
+const yearSpan = years.length
+  ? [...new Set([Math.min(...years), Math.max(...years)])].join('–')
+  : '';
+---
+
+<nav class="universe-index" aria-labelledby="index-title">
+  <div class="index-page">
+    <p class="frame-line index-topline">
+      <span class="frame-line__name">Leshyan’s blog</span>
+      <span class="frame-line__rule" aria-hidden="true"></span>
+      <span class="frame-line__note">{yearSpan}</span>
+    </p>
+
+    <header class="index-masthead">
+      <h2 class="index-title" id="index-title">Index</h2>
+    </header>
+
+    {blocks.map(({ key, rows }) => (
+      <section class="index-block" aria-label={period(key)}>
+        <p class="index-period">
+          <span class="index-period__name">{period(key)}</span>
+          <span class="meta-line">{tally(members(rows))}</span>
+        </p>
+        {rows.map(({ fields }) => (
+          <div class="index-row">
+            {fields.map((field) => <IndexField field={field} />)}
+          </div>
+        ))}
+      </section>
+    ))}
+
+    {/* The total count closes the page; at the top it stood a few lines above the
+        newest half-year's own count. */}
+    <p class="frame-line index-footline">
+      <span class="frame-line__name">Leshyan’s blog</span>
+      <span class="frame-line__rule" aria-hidden="true"></span>
+      <span class="frame-line__note">{tally(items)}</span>
+    </p>
+  </div>
+</nav>

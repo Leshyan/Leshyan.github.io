@@ -1,0 +1,31 @@
+---
+// What hangs from a field's rule: the meta line (number, topic, date), then the title
+// when the picture is an image, then the summary. An image note's caption is its one
+// sentence alone. A text post's title is its picture, so its caption has no title.
+import IndexTitle from './IndexTitle.astro';
+import Phrased from './Phrased.astro';
+import type { IndexItem } from './IndexField.astro';
+
+interface Props {
+  item: IndexItem;
+}
+
+const { item: { id, kind, number, title, description, data } } = Astro.props;
+const day = data.published.toISOString().slice(0, 10);
+---
+
+<div class="index-entry__caption">
+  {kind === 'image'
+    ? <IndexTitle id={id} kind="image" text={description} />
+    : (
+      <>
+        {kind === 'cover' && title && <IndexTitle id={id} kind="cover" text={title} />}
+        <p class="index-entry__summary"><Phrased text={description} /></p>
+        <p class="meta-line">
+          {number && <span class="meta-line__number" aria-hidden="true">{number}</span>}
+          <span>{data.theme}</span>
+          <time datetime={day}>{day}</time>
+        </p>
+      </>
+    )}
+</div>

@@ -4,11 +4,8 @@ description: 一篇关于这个博客本身如何被设计与建造的文章—�
 theme: engineering
 published: 2026-09-09
 media:
-  src: /media/field-portrait.svg
+  src: ../../assets/media/field-portrait.svg
   alt: 几何色块与字母 A 组成的抽象竖幅图像
-  orientation: portrait
-universe:
-  offset: [2.4, 1.8, 0.6]
 ---
 
 这个博客没有"页面"。你看到的一切——封面、四片星云、每一篇文章——都是同一个持续运行的三维宇宙的不同区域。这篇文字记录它为什么被造成这样，以及哪些取舍在代码里留下了痕迹。

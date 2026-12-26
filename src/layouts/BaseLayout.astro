@@ -10,7 +10,7 @@ interface Props {
 
 const {
   title,
-  description = 'A spatial blog navigated as a living universe.',
+  description = "Leshyan's blog.",
   pageKind = 'home',
 } = Astro.props;
 ---
@@ -23,7 +23,19 @@ const {
     <meta name="description" content={description} />
     <meta name="theme-color" content={pageKind === 'post' ? '#FFFFFC' : '#02030a'} />
     <title>{title}</title>
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <ClientRouter fallback="animate" />
+    <noscript>
+      <style>
+        /* Without scripts there is no cover to play: the index stands on its paper at once. */
+        html[data-page-kind="home"] .index-paper-layer { opacity: 1; clip-path: none; }
+        html[data-page-kind="home"] .universe-vignette { opacity: 0; }
+        html[data-page-kind="home"] .universe-index { visibility: visible; pointer-events: auto; }
+        html[data-page-kind="home"] :is(.index-topline, .index-masthead, .index-entry, .index-period, .index-footline) { opacity: 1; }
+      </style>
+    </noscript>
   </head>
   <body>
     <UniverseShell />

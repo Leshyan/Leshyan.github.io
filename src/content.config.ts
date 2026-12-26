@@ -5,20 +5,22 @@ import { THEME_IDS } from './data/themes';
 
 const posts = defineCollection({
   loader: glob({ base: './src/content/posts', pattern: '*.md' }),
-  schema: z.object({
-    title: z.string(),
+  schema: ({ image }) => z.object({
+    // A post without a title is an image note: one image and a short text.
+    // Its one-sentence description then stands in for the title everywhere.
+    title: z.string().min(1).optional(),
     description: z.string(),
     theme: z.enum(THEME_IDS),
     published: z.coerce.date(),
+    // Optional index image, relative to the post file. Its shape on the index
+    // is read from the file's own dimensions, so there is nothing to keep in sync.
     media: z.object({
-      src: z.string(),
+      src: image(),
       alt: z.string(),
-      orientation: z.enum(['portrait', 'landscape', 'square']),
     }).optional(),
-    // Optional: omitting universe.offset auto-places the article star deterministically.
-    universe: z.object({
-      offset: z.tuple([z.number(), z.number(), z.number()]),
-    }).optional(),
+  }).refine((post) => post.title !== undefined || post.media !== undefined, {
+    message: 'A post without a title is an image note and needs media.',
+    path: ['media'],
   }),
 });
 

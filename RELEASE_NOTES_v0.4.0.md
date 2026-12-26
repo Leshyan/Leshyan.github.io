@@ -123,3 +123,66 @@ Entering the cosmos state snapped the camera by up to ±0.35 world units (and ±
 
 - Removed the four placeholder demo articles; the site now carries its two real articles. Empty galaxies (research/notes/visual) remain as reserved future topics.
 - Index cards and the universe now answer each other: hovering (or keyboard-focusing) a log entry ignites that article's star in its galaxy regardless of camera distance — the stars, dormant since free flight was removed, are meaningful again.
+
+## v0.8.0 — the cover and a Swiss index
+
+The 2026-12-25 editorial index placed entries with a scoring solver and audited the result at runtime. Its asymmetry was right, but positions changed with every new post, nothing aligned down the page, its own audit reported a collision on the live content, and images were cropped to declared ratios. Behind the index, a persistent 3D universe of topic galaxies and article stars kept rendering under paper that hid it.
+
+**The universe is reduced to its cover.**
+
+- Kept: the circular star reservoir, the gathering toward the pointer, the collapse into the click, and the paper burst from that point.
+- After the collapse the engine disposes itself and releases its WebGL context; the index runs with no render loop.
+- States are now `cover → collapse → bigbang → index`.
+- Removed: galaxies, background stars, article stars, the camera sway, and the frontmatter field `universe.offset`.
+  - Modules: `NebulaSystem`, `BackgroundStarField`, `ArticleStarSystem`, `GalaxyDistribution`, `galaxyLayout`, `nebulaTransform`, `navigation`, `burstOrigin`.
+  - Data: `data/universe.ts`, plus `MAX_THEMES` and `THEME_RGB` in `data/themes.ts`.
+
+**The index is set by half-year, each half-year solved** (Tschichold's ordered asymmetry, Ruder's contrasts, Müller-Brockmann's fields, Gerstner's programmes).
+
+- **Three forms:**
+  - A post with a title and an image is a *cover* entry.
+  - A post with a title only is a *text* entry: its title, set large at one size, is the picture, and its caption hangs from the rule like any other. Two text entries may share a field: the newer one is a whole small field above the older one's title.
+  - A post with an image and no title is an *image note*: the image plus its one-sentence description, with no number, topic or date.
+- **Half-years:** posts are grouped by half-year, newest first; half-years never mix. "Index" stands alone on a heavy rule four columns wide, the newest half-year's name and count below; each older half-year opens with a heavier rule across the frame, its name (2026 Jul–Dec, at a section head's size) and count below. A new post changes only its own half-year.
+- **Rows:** within a half-year, a build-time solver (`layoutIndex`, exact dynamic programming) chooses which posts share a row: three fours, an eight and a four (the eight only for a landscape image), two fours, or one field. It weighs white above short pictures, empty fields (twice in a half-year's last row, where their white would run into the next break), rows of look-alikes, wide images set small, and near misses. A second pass sets each row (wide field left or right, triples stepping up or down, the empty field left or right) so that masses alternate from row to row, across half-year breaks too.
+  - On a 30-post test, white in the picture bands falls from 43% to 15%, and no row is more than 40% white (seven of twelve before).
+- **Heights:**
+  - Pictures keep their own proportions, so heights in a row differ and leave white: that contrast is intended.
+  - Only near misses are corrected. Pictures within a tenth of each other's height take the shorter one's height, cropped top and bottom by a tenth at most, so their tops align.
+  - Each row is a grid and each field a four-row `subgrid`: pictures stand on one line, captions hang from the rule below, and where two text posts share a field their upper rules line up across the row. Titles set as pictures stand on the line by their baseline.
+- **Numbers:** articles are numbered chronologically and never renumbered; image notes are not numbered.
+- **Lines:** the page opens and closes with a line edge to edge: the name flush left, the years at the top or the count of articles and images at the foot flush right, and a rule between them that stops a word or two short of each and runs through the middle of their capitals. Below 640px the rule runs across the frame and the name and note hang from it.
+- **Narrow screens:** one field per line, flush left. Upright pictures take two thirds of the width, their rule and caption the full width; landscapes and text posts take the full width, text titles set large.
+- **Chinese line breaks:** titles and summaries break only between phrases. The break points are where BudouX's phrase model (new dependency `budoux`) and the ICU word dictionary agree, except beside a one-character function word or suffix (把, 又, 的, 性) and between Chinese and Latin set solid. Both pages set a little space between Chinese and Latin letters or figures (`text-autospace`).
+- **Interaction:** each post is one link over its part of the field (the whole field; for the upper of two text posts, its own small field). Hover and keyboard focus draw a red rule and turn the title of that post red, and focus also underlines it.
+- **Gutter:** `--frame-gap` grows from 16px to 24px on wide screens.
+- **Removed:** the old runtime solver and its audit (`ui/editorialLayout.ts`, `ui/editorialAudit.ts`), and the index-to-star highlight (`ui/indexHighlight.ts`). The new solver runs at build time only and places nothing in script.
+
+**The article page is set on the index's frame.**
+
+- Same paper, ink, red, frame, and top and foot lines; INDEX, flush right, leads back.
+- From 920px: a margin column (1–4) and a reading column (5–10; 5–11 below 1100px).
+- The opening is set like a field. The cover stands in the margin column, its foot on the same heavy rule as the title's; the number, topic and date hang under the cover, the standfirst under the title.
+  - A text article is the same page without the cover.
+  - An image note's image stands in the reading column on a hairline, its sentence hanging below.
+- Section heads stand in the margin column, level with their text, under a hairline across both.
+- Chinese posts are marked `lang="zh-Hans"` and their paragraphs justified; no paragraph ends on a word or two alone.
+- Below 920px the title is close to twice a section head's size, and the title's and section heads' rules run to the frame's edge. A thematic break is a short rule, a column wide.
+- Type sizes keep to a scale shared with the index: 11, 14, 17, 22px (16 and 20 on phones), with the display titles above.
+- Code: a three-rule Shiki theme in CSS variables (keywords red, comments grey, all else ink), on the paper between two light rules, within the reading column; a long line scrolls. Tables keep to the reading column too. It replaces github-dark and its colour overrides. ```` ```C ```` fences now highlight.
+- Removed: the article's own inks and second red, the red header bar, and the INDEX/READING line.
+
+**Content and pages**
+
+- `title` is optional; a post without one must have `media`. Both the schema and the audit enforce this.
+- An image note's sentence is its page title and heading. Its article page shows the image in the reading column, with the sentence hanging from the hairline below it.
+- The four placeholder posts and their artwork are removed. Images moved to `src/assets/media/`.
+
+**Robustness**
+
+- Without JavaScript, a `<noscript>` style shows the index on its paper.
+- Without WebGL, the index is shown directly.
+- A site icon: a red serif L on the paper colour (`public/favicon.svg`; `npm run icons` renders the `.ico` and the touch icon from it). This also ends the `/favicon.ico` 404.
+- Reduced motion shows the index without its staggered reveal, on return as well.
+
+**Shared tokens:** the frame (`--frame-max`, `--frame-margin`, `--frame-gap`), the grotesk font stack, and the one paper, ink, muted ink and red live in `tokens.css`. The top and foot line, the meta line and the spacing of mixed Chinese and Latin live in `editorial.css`. Both pages read them.

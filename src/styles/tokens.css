@@ -1,12 +1,13 @@
 :root {
+  /* One paper, one ink, one red, for the index and the article page alike. */
   --surface-sacred: #FFFFFC;
   --ink-editorial: #111;
+  --muted-editorial: rgb(17 17 17 / .58);
   --accent-editorial: #e0001b;
-  --ink-article: #273038;
-  --body-article: #465057;
-  --muted-article: #6f787e;
-  --line-article: #d9dad5;
-  --accent-article: #cf4050;
-  --code-surface-article: #f7f6f1;
-  --code-ink-article: #29333b;
+
+  /* One frame for the index and the article page, so the two surfaces share columns. */
+  --frame-max: 1240px;
+  --frame-margin: clamp(20px, 4vw, 72px);
+  --frame-gap: clamp(16px, 1.6vw, 24px);
+  --font-grotesk: "Helvetica Neue", Helvetica, Arial, "Nimbus Sans", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
 }

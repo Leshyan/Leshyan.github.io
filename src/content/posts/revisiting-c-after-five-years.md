@@ -4,11 +4,8 @@ description: C 从何而来？
 theme: engineering
 published: 2026-09-24
 media:
-  src: /media/architecture-landscape.svg
+  src: ../../assets/media/architecture-landscape.svg
   alt: 黑色、红色和米白色构成的抽象横幅图像
-  orientation: landscape
-universe:
-  offset: [3.2, -1.6, 0.8]
 ---
 
 本来是想继续装嫩，但还是想到这种行为可能打击到一些同学的信心。So，就让看见的同学们知道吧。希望下面的内容能帮助到一些同学。

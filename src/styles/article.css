@@ -1,180 +1,331 @@
+/* Article page: the index's paper, frame, ink and red, with its own measure.
+   The frame is the index's (tokens.css) and so are its top and foot lines and the
+   meta line (editorial.css). On narrow screens one column; from 920px, twelve columns:
+   the margin column, one to four, holds the cover, the meta line and the section
+   heads; the reading column follows it, to the tenth column from 1100px and to the
+   eleventh below. A rule spans what stands on it and what hangs from it, and no more. */
+
 html[data-page-kind="post"],
-  html[data-page-kind="post"] body {
-    color-scheme: light;
-    background: var(--surface-sacred);
-    color: var(--ink-editorial);
-  }
+html[data-page-kind="post"] body {
+  color-scheme: light;
+  background: var(--surface-sacred);
+  color: var(--ink-editorial);
+}
 
-  .article-page {
-    --article-ink: var(--ink-article);
-    --article-body: var(--body-article);
-    --article-muted: var(--muted-article);
-    --article-line: var(--line-article);
-    --article-accent: var(--accent-article);
-    --article-code-bg: var(--code-surface-article);
-    --article-code-ink: var(--code-ink-article);
-    position: relative;
-    z-index: 3;
-    min-height: 100vh;
-    padding: clamp(28px, 4vw, 58px) clamp(20px, 4vw, 72px) 110px;
-    background: var(--surface-sacred);
-    color: var(--article-ink);
-    animation: none;
-    transition: opacity .45s ease, transform .55s ease;
-  }
+.article-page {
+  /* The line the reading column ends on; across a single column, the frame's edge. */
+  --read-end: -1;
+  --section-space: clamp(28px, 3vw, 44px);
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Noto Sans Mono", "Noto Sans Mono CJK SC", monospace;
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  /* The content box is the index's frame, so 100cqi is the frame's width there too. */
+  padding: clamp(24px, 3vw, 48px) max(var(--frame-margin), (100% - var(--frame-max)) / 2) clamp(28px, 5vh, 56px);
+  container-type: inline-size;
+  background: var(--surface-sacred);
+  color: var(--ink-editorial);
+  font-family: var(--font-grotesk);
+}
 
-  .article-page > .article-topline,
-  .article-page > article {
-    animation: article-content-in 1.05s cubic-bezier(.18,.72,.18,1) backwards;
-  }
+.article-page > :is(.frame-line, article) {
+  animation: article-content-in 1.05s cubic-bezier(.18,.72,.18,1) backwards;
+}
 
-  html[data-route-transition="return"][data-page-kind="post"] .article-page > .article-topline,
-  html[data-route-transition="return"][data-page-kind="post"] .article-page > article {
-    animation: article-content-out 1.35s cubic-bezier(.2,.72,.2,1) both;
-  }
+html[data-route-transition="return"][data-page-kind="post"] .article-page > :is(.frame-line, article) {
+  animation: article-content-out 1.35s cubic-bezier(.2,.72,.2,1) both;
+}
 
-  html[data-route-transition="return"][data-page-kind="post"] .article-page {
-    pointer-events: none;
-  }
+html[data-route-transition="return"][data-page-kind="post"] .article-page {
+  pointer-events: none;
+}
 
-  .article-topline {
-    width: min(1240px, 100%);
-    margin: 0 auto;
-    display: grid;
+/* A short page still closes at the foot of the window. */
+.article-footline { margin-top: auto; padding-top: clamp(64px, 9vw, 128px); }
+
+/* ── Opening ──
+   Rows: the cover above the title on narrow screens; what stands on the rule (the
+   title, or a note's image, with the cover beside it from 920px); the rule; what hangs
+   from it (the meta line, then the standfirst or a note's sentence). It stands as far
+   below the top line as "Index" does on the index. */
+
+.article-opening {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: clamp(48px, 8vh, 112px);
+}
+
+.article-opening::after {
+  content: '';
+  grid-row: 3;
+  height: 2px;
+  background: var(--ink-editorial);
+}
+
+.article-cover,
+.article-figure {
+  display: block;
+  height: auto;
+  outline: 1px solid rgb(17 17 17 / .08);
+  outline-offset: -1px;
+}
+
+.article-cover { grid-row: 1; width: 100%; margin-bottom: 24px; }
+
+.article-title {
+  grid-row: 2;
+  align-self: end;
+  /* Large Latin type is pulled left by its side bearing, as "Index" is. */
+  margin: 0 0 14px -.04em;
+  /* On a phone, close to twice a section head, so the two never read as one level. */
+  font-size: clamp(38px, 11cqi, 46px);
+  font-weight: 500;
+  line-height: 1.04;
+  letter-spacing: -.03em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  /* The title stands on the rule by its baseline, level with the cover's foot. */
+  text-box: trim-end cap alphabetic;
+}
+
+/* CJK lines break only between phrases (Phrased.astro marks them with <wbr>), and CJK
+   is set about an eighth smaller, since its glyphs fill the em box and read larger. */
+.is-cjk .article-title {
+  margin-left: 0;
+  font-size: clamp(34px, 10cqi, 40px);
+  line-height: 1.16;
+  letter-spacing: -.01em;
+  word-break: keep-all;
+}
+
+/* What hangs from the rule starts the same distance below it, cap height to cap height. */
+.article-meta,
+.article-standfirst,
+.article-sentence { text-box: trim-start cap alphabetic; }
+
+.article-meta { grid-row: 4; margin: 15px 0 0; }
+
+.article-standfirst,
+.article-sentence { grid-row: 5; max-width: 36em; margin: 12px 0 0; }
+
+/* The standfirst is set at the text's size, in the muted ink, so the opening has two
+   sizes, the title's and the text's, and the title keeps its contrast. */
+.article-standfirst {
+  color: var(--muted-editorial);
+  font-size: 17px;
+  line-height: 1.6;
+  text-wrap: pretty;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* An image note: its image stands on a hairline, and its sentence hangs from it in the
+   voice of a caption, as on the index. */
+[data-kind="image"] .article-opening::after { height: 1px; }
+
+.article-figure { grid-row: 2; width: 100%; margin-bottom: 14px; }
+
+/* An upright image keeps to the height of the window and so may be narrower. */
+[data-shape="portrait"] .article-figure,
+[data-shape="square"] .article-figure { width: auto; max-width: 100%; max-height: 80vh; }
+
+.article-sentence {
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 1.6;
+  text-wrap: pretty;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* ── Body ── */
+
+.article-body {
+  /* Code takes its colours from here (astro.config.mjs, editorialCode). */
+  --code-ink: var(--ink-editorial);
+  --code-keyword: var(--accent-editorial);
+  --code-comment: var(--muted-editorial);
+  max-width: 38em;
+  margin-top: clamp(40px, 5vw, 72px);
+  font-size: 17px;
+  line-height: 1.85;
+  overflow-wrap: break-word;
+}
+
+.article-body > * { margin: 0 0 1.3em; }
+
+/* No paragraph ends on a word or two alone. Chinese text is justified, as clreq asks of
+   running text (6.2.2), its last line flush left. */
+.article-body :is(p, li) { text-wrap: pretty; }
+.article-body:lang(zh) p { text-align: justify; }
+
+/* A section head hangs from a hairline. From 920px it stands in the margin column and
+   the text it heads starts level with it. */
+.article-body > h2 {
+  position: relative;
+  margin: var(--section-space) 0 1em;
+  padding-top: 14px;
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -.01em;
+  text-wrap: pretty;
+  text-box: trim-start cap alphabetic;
+}
+
+.article-body > h2::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  /* To the frame's edge (100cqi), as the opening's rule runs, not to the text's measure. */
+  width: 100cqi;
+  height: 1px;
+  background: var(--ink-editorial);
+}
+
+.article-body > h3 { margin: 1.8em 0 .6em; font-size: 1em; font-weight: 600; line-height: 1.5; }
+
+.article-body a {
+  color: var(--accent-editorial);
+  text-decoration-thickness: 1px;
+  text-underline-offset: .2em;
+}
+
+.article-body a:is(:hover, :focus-visible) { text-decoration-thickness: 2px; outline: none; }
+
+.article-body :is(ul, ol) { padding-left: 1.25em; }
+.article-body li { margin: .3em 0; }
+.article-body li::marker { color: var(--muted-editorial); }
+
+.article-body blockquote { padding-left: 1em; border-left: 2px solid var(--ink-editorial); }
+.article-body blockquote > * { margin: 0 0 1em; }
+.article-body blockquote > :last-child { margin-bottom: 0; }
+
+/* A thematic break is a short rule at the head of the text, a column of the frame wide
+   (one of six on narrow screens, one of twelve from 920px): a pause inside a section,
+   not a section head's rule without its head. */
+.article-body > hr {
+  width: calc((100cqi + var(--frame-gap)) / 6 - var(--frame-gap));
+  height: 1px;
+  margin: var(--section-space) 0;
+  border: 0;
+  background: var(--ink-editorial);
+}
+
+.article-body img { display: block; max-width: 100%; height: auto; }
+
+.article-body code { font-family: var(--font-mono); font-size: .88em; }
+
+/* Code on the paper, between two light rules, as a table's rows are ruled; a line longer
+   than the reading column scrolls inside them. */
+.article-body pre {
+  padding: 14px 0;
+  border-block: 1px solid rgb(17 17 17 / .14);
+  font-size: 14px;
+  line-height: 1.7;
+  tab-size: 4;
+  scrollbar-width: thin;
+}
+
+.article-body pre code { font-size: inherit; }
+
+.article-body table { border-collapse: collapse; font-size: 14px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.article-body :is(th, td) { padding: 6px 18px 6px 0; text-align: left; vertical-align: top; }
+.article-body th { font-weight: 500; border-bottom: 1px solid var(--ink-editorial); }
+.article-body td { border-bottom: 1px solid rgb(17 17 17 / .14); }
+
+.article-body .katex-display { margin: 1.5em 0; overflow: auto hidden; }
+.article-body .katex-display > .katex { text-align: left; }
+
+/* Markdown footnotes: a small coda under a hairline, their heading for screen readers only. */
+.article-body > .footnotes { margin-top: var(--section-space); padding-top: 14px; border-top: 1px solid var(--ink-editorial); color: var(--muted-editorial); font-size: 14px; line-height: 1.7; }
+.article-body .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@keyframes article-content-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes article-content-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(22px); }
+}
+
+@media (max-width: 919.98px) {
+  /* Upright covers take two thirds of a narrow frame, as upright pictures do on the index. */
+  [data-shape="portrait"] .article-cover,
+  [data-shape="square"] .article-cover { width: calc((100% + var(--frame-gap)) * 4 / 6 - var(--frame-gap)); }
+}
+
+@media (max-width: 639.98px) {
+  .article-body { font-size: 16px; line-height: 1.8; }
+  .article-body > h2 { font-size: 20px; }
+  .article-standfirst { font-size: 16px; }
+  .article-sentence { font-size: 20px; }
+  .article-body pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+}
+
+/* ── From 920px: twelve columns, the margin column and the reading column. ── */
+
+@media (min-width: 920px) {
+  .article-page { --read-end: 12; }
+
+  .article-opening,
+  .article-body {
     grid-template-columns: repeat(12, minmax(0, 1fr));
-    align-items: center;
-    gap: 16px;
-    color: var(--article-ink);
-    font: 10px/1 Helvetica, Arial, 'Nimbus Sans L', sans-serif;
-    letter-spacing: .16em;
-    text-transform: uppercase;
+    column-gap: var(--frame-gap);
   }
 
-  .article-topline__label { grid-column: 1 / span 2; color: inherit; text-decoration: none; transition: color .2s ease; }
-  .article-topline__label:hover { color: var(--article-accent); }
-  .article-topline__label:focus-visible { outline: 1px solid var(--article-accent); outline-offset: 4px; }
-  .article-topline__rule { grid-column: 3 / span 7; height: 1px; background: rgba(39,48,56,.42); }
-  .article-topline__count { grid-column: 11 / span 2; color: var(--article-accent); text-align: right; }
+  .article-opening::after { grid-column: 1 / var(--read-end); }
 
-  .article-page article {
-    width: min(1240px, 100%);
-    margin: clamp(150px, 20vh, 230px) auto 0;
+  /* The cover stands beside the title, on the same rule. */
+  .article-cover { grid-row: 2; grid-column: 1 / span 4; align-self: end; margin-bottom: 14px; }
+
+  .article-title,
+  .article-figure,
+  .article-standfirst,
+  .article-sentence { grid-column: 5 / var(--read-end); }
+
+  .article-title { font-size: 5cqi; }
+  .is-cjk .article-title { font-size: 4.4cqi; }
+
+  .article-meta { grid-column: 1 / span 4; }
+  .article-standfirst,
+  .article-sentence { grid-row: 4; margin-top: 15px; }
+
+  /* A note's landscape image runs on to the twelfth column, and its hairline with it.
+     An upright one ends on a column line, as on the index: a portrait four columns wide,
+     a square six. */
+  [data-shape="landscape"] .article-figure,
+  [data-kind="image"][data-shape="landscape"] .article-opening::after { grid-column-end: -1; }
+  [data-shape="portrait"] .article-figure { grid-column-end: span 4; width: 100%; max-height: none; }
+  [data-shape="square"] .article-figure { grid-column-end: span 6; width: 100%; max-height: none; }
+
+  .article-body {
     display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    column-gap: 16px;
+    align-items: start;
+    max-width: none;
   }
 
-  .article-page header {
-    position: relative;
-    grid-column: 2 / span 10;
-    margin-bottom: 34px;
-  }
+  /* Grid auto-placement keeps a section head and the element after it on one row: the
+     head is placed in the first column, the element after it to its right. */
+  .article-body > * { grid-column: 5 / var(--read-end); min-width: 0; }
+  .article-body > table { justify-self: start; }
+  .article-body > h2 { grid-column: 1 / span 4; }
+  .article-body > hr { grid-column: 5 / span 1; width: auto; }
+  .article-body > h2 + * { margin-top: calc(var(--section-space) + 14px); text-box: trim-start cap alphabetic; }
 
-  .article-page header::before {
-    content: '';
-    position: absolute;
-    left: -18px;
-    top: 0;
-    bottom: 0;
-    width: 2px;
-    background: var(--article-accent);
-    opacity: .76;
-  }
+  /* The head's hairline runs on over the reading column: 100cqi is the frame's width. */
+  .article-body > h2::before { width: calc((100cqi + var(--frame-gap)) * (var(--read-end) - 1) / 12 - var(--frame-gap)); }
+}
 
-  .article-theme { margin: 0 0 16px; font: 10px/1 Helvetica, Arial, 'Nimbus Sans L', sans-serif; letter-spacing: .2em; text-transform: uppercase; color: var(--article-muted); }
-  .article-page h1 { margin: 0; max-width: 900px; font: 560 clamp(40px, 5.6vw, 76px)/1.08 Helvetica, Arial, 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif; letter-spacing: -.04em; color: var(--article-ink); }
-  .article-page.is-cjk h1 { line-height: 1.16; letter-spacing: -.025em; }
-  .article-description { max-width: 650px; margin: 24px 0 14px; font: 400 14px/1.7 Helvetica, Arial, 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif; color: var(--article-muted); }
-  .article-page time { font: 10px/1 Helvetica, Arial, 'Nimbus Sans L', sans-serif; letter-spacing: .08em; color: rgba(39,48,56,.52); }
-  .article-rule { grid-column: 2 / span 10; height: 1px; margin: 0 0 42px; background: var(--article-line); }
+@media (min-width: 1100px) {
+  .article-page { --read-end: 11; }
+}
 
-  .article-body { grid-column: 3 / span 8; width: min(100%, 50rem); font: 400 clamp(16px, 1.05vw, 18px)/1.9 Helvetica, Arial, 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif; color: var(--article-body); letter-spacing: .008em; }
-  .article-body h2 { margin: 2.2em 0 .65em; font: 650 clamp(25px, 2.2vw, 31px)/1.25 Helvetica, Arial, 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif; color: var(--article-ink); letter-spacing: -.025em; }
-  .article-body p { margin: 0 0 1.4em; }
-  .article-body li { margin: .55em 0; }
-  .article-body a { color: var(--article-accent); text-underline-offset: 3px; }
-
-  /* Code: quiet translucent panels + soft inline chips, matching the article wash.
-     !important overrides the syntax highlighter's inline background. */
-  .article-body pre {
-    margin: 1.9em 0;
-    padding: 1em 1.3em;
-    border: 1px solid #d8d6ce;
-    border-radius: 0;
-    background: var(--article-code-bg) !important;
-    font-family: ui-monospace, 'JetBrains Mono', 'Fira Code', Menlo, Consolas, 'Noto Sans SC', monospace;
-    font-size: .82em;
-    line-height: 1.75;
-    overflow-x: auto;
-    scrollbar-width: thin;
-    color: var(--article-code-ink) !important;
-    box-shadow: inset 3px 0 var(--article-accent);
-  }
-
-  .article-body pre code {
-    font-family: inherit;
-    font-size: inherit;
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    background: none;
-    color: inherit !important;
-  }
-
-  .article-body pre code span[style*="#E1E4E8"] { color: #29333b !important; }
-  .article-body pre code span[style*="#F97583"] { color: #c43b50 !important; }
-  .article-body pre code span[style*="#85E89D"] { color: #2f7a5a !important; }
-  .article-body pre code span[style*="#79B8FF"],
-  .article-body pre code span[style*="#9ECBFF"] { color: #2b6f9a !important; }
-
-  /* Math: match the display-block rhythm of paragraphs and code panels. */
-  .article-body .katex-display { margin: 1.7em 0; }
-  .article-body .katex { color: var(--article-ink); }
-
-  .article-body code {
-    font-family: ui-monospace, 'JetBrains Mono', 'Fira Code', Menlo, Consolas, 'Noto Sans SC', monospace;
-    font-size: .84em;
-    padding: .16em .42em;
-    border-radius: 0;
-    background: rgba(207,64,80,.07);
-    border: 1px solid rgba(207,64,80,.2);
-    color: var(--article-ink);
-  }
-
-  @keyframes article-content-in {
-    from { opacity: 0; transform: translateY(14px); }
-    to { opacity: 1; transform: none; }
-  }
-
-  @keyframes article-content-out {
-    from { opacity: 1; transform: none; }
-    to { opacity: 0; transform: translateY(22px); }
-  }
-
-  @media (max-width: 640px) {
-    .article-page { padding: 24px 20px 72px; }
-    .article-topline { gap: 10px; font-size: 8px; }
-    .article-topline__label { grid-column: 1 / span 3; }
-    .article-topline__rule { grid-column: 4 / span 5; }
-    .article-topline__count { grid-column: 10 / span 3; }
-    .article-page article { display: block; margin-top: 120px; }
-    .article-page header { margin-left: 14px; }
-    .article-page header::before { left: -14px; }
-    .article-rule { margin-bottom: 34px; }
-    .article-body { width: 100%; font-size: 16px; line-height: 1.85; }
-    .article-body pre { white-space: pre-wrap; overflow-wrap: anywhere; }
-  }
-
-  @media (min-width: 641px) and (max-width: 920px) {
-    .article-page article { width: min(720px, 100%); grid-template-columns: repeat(8, minmax(0, 1fr)); }
-    .article-page header,
-    .article-rule,
-    .article-body { grid-column: 1 / -1; }
-    .article-page header::before { left: -14px; }
-    .article-body { width: 100%; }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .article-page > .article-topline,
-    .article-page > article { animation-duration: .01ms !important; }
-  }
+@media (prefers-reduced-motion: reduce) {
+  .article-page > :is(.frame-line, article) { animation-duration: .01ms !important; }
+}

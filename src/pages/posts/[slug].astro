@@ -1,36 +1,84 @@
 ---
+// An article page on the index's frame (styles: article.css). The opening has the
+// anatomy of an index field: what stands on a rule, and what hangs from it. From
+// 920px, the four columns on the left are the margin column and the reading column
+// follows them.
+// - An article with a cover: the cover stands in the margin column, the title in the
+//   reading column, both on the rule; the meta line and the standfirst hang from it.
+// - A text article: the same page without the cover.
+// - An image note: its image stands in the reading column; its one sentence, which
+//   stands in for a title, hangs from the rule in the voice of a caption.
+import type { InferGetStaticPropsType } from 'astro';
 import { getCollection, render } from 'astro:content';
+import { Image } from 'astro:assets';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import Phrased from '../../components/Phrased.astro';
+import { entryKind, hasCjk, mediaShape, numberEntries } from '../../lib/editorial';
 import 'katex/dist/katex.min.css';
+import '../../styles/editorial.css';
 import '../../styles/article.css';
 
 export async function getStaticPaths() {
-  const posts = await getCollection('posts');
-  return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+  // Numbered as the index numbers them: articles in publication order, notes not at all.
+  return numberEntries(await getCollection('posts')).map(({ entry, number }) => ({
+    params: { slug: entry.id },
+    props: { post: entry, number },
+  }));
 }
 
-const { post } = Astro.props;
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+
+const { post, number } = Astro.props;
 const { Content } = await render(post);
-const hasCJK = /[\u3400-\u9fff\uf900-\ufaff\uff00-\uffef]/.test(post.data.title);
+const { title, description, theme, published, media } = post.data;
+const kind = entryKind(post.data);
+const heading = title ?? description;
+const day = published.toISOString().slice(0, 10);
+const shape = media && mediaShape(media.src);
+const upright = shape === 'portrait' || shape === 'square';
+// The page is in English; a post written in Chinese says so, for its line breaking,
+// its fonts and its justified paragraphs (article.css).
+const lang = hasCjk(post.body ?? '') || hasCjk(heading) ? 'zh-Hans' : undefined;
+// The widths the index asks for, so a picture seen there is already in the cache.
+// An SVG is resolution-independent and is served once.
+const raster = (sizes: string) => (media && media.src.format !== 'svg' ? { widths: [480, 960, 1440, 1920], sizes } : {});
+const coverSizes = `(min-width: 1240px) 396px, (min-width: 920px) 31vw, ${upright ? '62vw' : '92vw'}`;
+const figureSizes = upright ? '(min-width: 1240px) 608px, (min-width: 920px) 49vw, 92vw' : '(min-width: 1240px) 816px, (min-width: 920px) 66vw, 92vw';
 ---
 
-<BaseLayout title={`${post.data.title} — Leshyan's blog`} description={post.data.description} pageKind="post">
-  <main class:list={['article-page', { 'is-cjk': hasCJK }]} data-article-slug={post.id}>
-    <div class="article-topline" aria-label="Article index">
-      <a class="article-topline__label" href="/" aria-label="Return to the article index">INDEX</a>
-      <span class="article-topline__rule" aria-hidden="true"></span>
-      <span class="article-topline__count">READING</span>
-    </div>
+<BaseLayout title={`${heading} — Leshyan's blog`} description={description} pageKind="post">
+  <main class:list={['article-page', { 'is-cjk': hasCjk(heading) }]} data-kind={kind} data-shape={shape}>
+    <p class="frame-line article-topline">
+      <span class="frame-line__name">Leshyan’s blog</span>
+      <span class="frame-line__rule" aria-hidden="true"></span>
+      <a class="frame-line__note" href="/" aria-label="Return to the article index">Index</a>
+    </p>
 
-    <article>
-      <header>
-        <p class="article-theme">{post.data.theme}</p>
-        <h1>{post.data.title}</h1>
-        <p class="article-description">{post.data.description}</p>
-        <time datetime={post.data.published.toISOString()}>{post.data.published.toLocaleDateString('en', { year: 'numeric', month: 'long', day: 'numeric' })}</time>
+    <article lang={lang}>
+      <header class="article-opening">
+        {media && (
+          <Image
+            class={kind === 'image' ? 'article-figure' : 'article-cover'}
+            src={media.src}
+            alt={media.alt}
+            {...raster(kind === 'image' ? figureSizes : coverSizes)}
+          />
+        )}
+        <h1 class={kind === 'image' ? 'article-sentence' : 'article-title'}><Phrased text={heading} /></h1>
+        <p class="meta-line article-meta">
+          {number && <span class="meta-line__number" aria-hidden="true">{number}</span>}
+          <span>{theme}</span>
+          <time datetime={day}>{day}</time>
+        </p>
+        {kind !== 'image' && <p class="article-standfirst"><Phrased text={description} /></p>}
       </header>
-      <div class="article-rule"></div>
       <div class="article-body"><Content /></div>
     </article>
+
+    <p class="frame-line article-footline">
+      <span class="frame-line__name">Leshyan’s blog</span>
+      <span class="frame-line__rule" aria-hidden="true"></span>
+      <a class="frame-line__note" href="/" aria-label="Return to the article index">Index</a>
+    </p>
   </main>
 </BaseLayout>

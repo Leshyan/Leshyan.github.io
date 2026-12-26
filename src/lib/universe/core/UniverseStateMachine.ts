@@ -1,21 +1,23 @@
+/**
+ * Home-page states, published on <html data-universe-state> for the CSS:
+ * cover (star field) → collapse (stars fall into the click) → bigbang (paper
+ * bursts from the click) → index. Article pages carry no universe state.
+ */
 export type UniverseState =
   | 'cover'
   | 'collapse'
   | 'bigbang'
-  | 'cosmos'
-  | 'article';
+  | 'index';
 
 const TRANSITIONS: Record<UniverseState, ReadonlySet<UniverseState>> = {
   cover: new Set(['collapse']),
   collapse: new Set(['bigbang']),
-  bigbang: new Set(['cosmos']),
-  cosmos: new Set(['article']),
-  article: new Set(['cosmos']),
+  bigbang: new Set(['index']),
+  index: new Set(),
 };
 
 export class UniverseStateMachine {
   private current: UniverseState;
-  private elapsed = 0;
 
   constructor(initial: UniverseState) {
     this.current = initial;
@@ -23,14 +25,6 @@ export class UniverseStateMachine {
 
   get state() {
     return this.current;
-  }
-
-  get stateElapsed() {
-    return this.elapsed;
-  }
-
-  tick(deltaSeconds: number) {
-    this.elapsed += Math.max(0, deltaSeconds);
   }
 
   canTransition(next: UniverseState) {
@@ -42,11 +36,10 @@ export class UniverseStateMachine {
       throw new Error(`Invalid universe transition: ${this.current} -> ${next}`);
     }
     this.current = next;
-    this.elapsed = 0;
   }
 
+  /** Jumps straight to a state, for routes that skip the cover (returning to the index). */
   force(next: UniverseState) {
     this.current = next;
-    this.elapsed = 0;
   }
 }

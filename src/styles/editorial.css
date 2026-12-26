@@ -1,0 +1,60 @@
+/* What the index and the article page share on the frame of tokens.css: the line
+   that opens and closes a page, the meta line, and the spacing of mixed text. */
+
+/* Chinese and Latin letters or figures are set apart by a little space, no more than a
+   quarter of a Chinese character (clreq 6.3.3), so a post need not type a space between
+   them. Browsers do it only when asked. */
+.universe-index,
+.article-page { text-autospace: normal; }
+
+/* A page opens and closes with a line. On narrow screens, a rule across the frame
+   with the name and a note hanging from it, flush left and flush right; from 640px, one
+   line edge to edge: the name flush left, the note flush right, and between them a rule
+   that stops the same distance short of each, about the width of a word or two. */
+.frame-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px var(--frame-gap);
+  margin: 0;
+  font-size: 11px;
+  line-height: 1;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+
+/* The words are trimmed to their capitals, so the rule runs through their middle and
+   the words on narrow screens hang from it by their cap height. */
+.frame-line__name,
+.frame-line__note { text-box: trim-both cap alphabetic; }
+
+.frame-line__name { white-space: nowrap; }
+.frame-line__rule { order: -1; flex: 1 0 100%; height: 1px; background: currentColor; }
+.frame-line__note { color: var(--accent-editorial); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* A note that links, as the article page's way back to the index, speaks as the
+   index's titles do: underlined under the pointer and under keyboard focus. */
+a.frame-line__note { text-decoration: none; text-underline-offset: .35em; outline: none; }
+a.frame-line__note:is(:hover, :focus-visible) { text-decoration: underline; text-decoration-thickness: 1px; }
+a.frame-line__note:focus-visible { text-decoration-thickness: 2px; }
+
+@media (min-width: 640px) {
+  .frame-line { flex-wrap: nowrap; align-items: center; column-gap: 7em; }
+  .frame-line__rule { order: 0; flex: 1; }
+}
+
+/* The meta line: a post's number, topic and date, or a half-year's period and count.
+   Only an article's number is red. Where it stands, and so its margins, is up to the page. */
+.meta-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: var(--muted-editorial);
+  font-size: 11px;
+  line-height: 1.4;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+.meta-line__number { color: var(--accent-editorial); }

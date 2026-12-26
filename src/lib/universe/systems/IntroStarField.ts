@@ -17,8 +17,6 @@ export class IntroStarField {
   private readonly velocities: Float32Array;
   private readonly collapseStart: Float32Array;
   private readonly collapseJitter: Float32Array;
-  private readonly explosionVelocity: Float32Array;
-  private readonly explosionOffset: Float32Array;
   private readonly pointerWorld = new THREE.Vector3();
   private readonly collapsePoint = new THREE.Vector3();
   private pointerActive = false;
@@ -43,10 +41,8 @@ export class IntroStarField {
     this.velocities = new Float32Array(this.count * 3);
     this.collapseStart = new Float32Array(this.count * 3);
     this.collapseJitter = new Float32Array(this.count * 3);
-    this.explosionVelocity = new Float32Array(this.count * 3);
-    this.explosionOffset = new Float32Array(this.count * 3);
 
-    this.material = createStarMaterial(pixelRatio, 1);
+    this.material = createStarMaterial(pixelRatio);
     this.points = new THREE.Points(this.geometry, this.material);
     this.points.frustumCulled = false;
     scene.add(this.points);
@@ -72,20 +68,6 @@ export class IntroStarField {
     this.pointerActive = active;
   }
 
-
-  getExplosionOrigin(target = new THREE.Vector3()) {
-    return target.copy(this.collapsePoint);
-  }
-
-  setOpacity(opacity: number) {
-    this.material.uniforms.uOpacity.value = opacity;
-    this.points.visible = opacity > 0.001;
-  }
-
-  setCursorOpacity(opacity: number) {
-    this.cursorMaterial.opacity = opacity;
-    this.cursorLight.visible = opacity > 0.001;
-  }
 
   beginCollapse(origin: THREE.Vector3) {
     this.collapsePoint.copy(origin);
@@ -171,49 +153,6 @@ export class IntroStarField {
     this.cursorMaterial.opacity = 0.2 + eased * 0.72;
     const scale = 3.5 + eased * 7.5;
     this.cursorLight.scale.set(scale, scale, 1);
-  }
-
-  beginBigBang() {
-    const random = createSeededRandom(
-      `bigbang:${this.collapsePoint.x.toFixed(3)}:${this.collapsePoint.y.toFixed(3)}:${this.collapsePoint.z.toFixed(3)}`,
-    );
-
-    for (let i = 0; i < this.count; i += 1) {
-      const i3 = i * 3;
-      const theta = random() * TAU;
-      const z = randomSigned(random);
-      const radial = Math.sqrt(Math.max(0, 1 - z * z));
-      const speed = 8 + Math.pow(random(), 0.62) * 33;
-      this.explosionOffset[i3] = randomSigned(random) * 0.03;
-      this.explosionOffset[i3 + 1] = randomSigned(random) * 0.03;
-      this.explosionOffset[i3 + 2] = randomSigned(random) * 0.03;
-      this.positions[i3] = this.collapsePoint.x + this.explosionOffset[i3];
-      this.positions[i3 + 1] = this.collapsePoint.y + this.explosionOffset[i3 + 1];
-      this.positions[i3 + 2] = this.collapsePoint.z + this.explosionOffset[i3 + 2];
-      this.explosionVelocity[i3] = Math.cos(theta) * radial * speed;
-      this.explosionVelocity[i3 + 1] = Math.sin(theta) * radial * speed;
-      this.explosionVelocity[i3 + 2] = -Math.abs(z * speed) - 3 - random() * 7;
-    }
-    this.markPositionsDirty();
-    this.cursorMaterial.opacity = 0.62;
-    this.cursorLight.scale.set(7, 7, 1);
-  }
-
-  updateBigBang(deltaSeconds: number, progress: number) {
-    const drag = Math.pow(0.9, deltaSeconds);
-    for (let i = 0; i < this.count; i += 1) {
-      const i3 = i * 3;
-      this.positions[i3] += this.explosionVelocity[i3] * deltaSeconds;
-      this.positions[i3 + 1] += this.explosionVelocity[i3 + 1] * deltaSeconds;
-      this.positions[i3 + 2] += this.explosionVelocity[i3 + 2] * deltaSeconds;
-      this.explosionVelocity[i3] *= drag;
-      this.explosionVelocity[i3 + 1] *= drag;
-      this.explosionVelocity[i3 + 2] *= drag;
-    }
-    this.markPositionsDirty();
-    this.cursorMaterial.opacity = (1 - clamp01(progress / 0.3)) * 0.75;
-    this.cursorLight.visible = this.cursorMaterial.opacity > 0.001;
-    this.cursorLight.scale.setScalar(6 + clamp01(progress) * 20);
   }
 
   setPixelRatio(pixelRatio: number) {

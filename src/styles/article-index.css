@@ -1,0 +1,293 @@
+/* Article index: a catalogue of fields on the sacred-white paper.
+   From 640px, twelve columns shared with the article page through tokens.css. Posts
+   are set by half-year, newest first; within a half-year, lib/editorial.ts
+   (layoutIndex) chooses the rows. A field is four or eight columns wide and has a
+   picture and a caption divided by a rule: the pictures of a row stand on one line,
+   the captions hang from it. The picture is the post's image or, for a post without
+   one, its title set large. Picture heights are free; only near misses are aligned
+   (fitHeights). On narrow screens every field takes its own line. The top and foot
+   lines and the meta line are shared with the article page (editorial.css). */
+
+.universe-index {
+  --title-size: 22px;
+  --row-space: clamp(64px, 9vw, 128px);
+  --reveal-duration: .85s;
+  --reveal-delay: .08s;
+  --reveal-step: 80ms;
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  visibility: hidden;
+  pointer-events: none;
+  color: var(--ink-editorial);
+  font-family: var(--font-grotesk);
+  color-scheme: light;
+}
+
+/* ── Reveal: the index state begins once the burst has covered the viewport,
+   or at once when returning from an article. ── */
+
+:root[data-page-kind="home"][data-universe-state="index"] .universe-index {
+  visibility: visible;
+  pointer-events: auto;
+}
+
+/* Returning from an article keeps the paper in place and brings the type back more slowly. */
+:root[data-route-transition="return"] .universe-index {
+  --reveal-duration: 1.15s;
+  --reveal-delay: .22s;
+  --reveal-step: 120ms;
+}
+
+.index-topline { --reveal-order: 0; }
+.index-masthead { --reveal-order: 1; }
+.index-entry { --reveal-order: calc(2 + min(var(--order), 8)); }
+.index-period { --reveal-order: 10; }
+.index-footline { --reveal-order: 11; }
+
+.index-topline,
+.index-masthead,
+.index-entry,
+.index-period,
+.index-footline { opacity: 0; }
+
+:root[data-page-kind="home"][data-universe-state="index"] :is(.index-topline, .index-masthead, .index-entry, .index-period, .index-footline) {
+  animation: index-reveal var(--reveal-duration) cubic-bezier(.2,.75,.2,1) calc(var(--reveal-delay) + var(--reveal-order) * var(--reveal-step)) both;
+}
+
+@keyframes index-reveal {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ── Frame and masthead ── */
+
+.index-page {
+  width: min(var(--frame-max), 100% - 2 * var(--frame-margin));
+  margin: 0 auto;
+  padding: clamp(24px, 3vw, 48px) 0 clamp(28px, 5vh, 56px);
+  /* Fitted picture heights are measured against the frame: 100cqi is its width. */
+  container-type: inline-size;
+}
+
+/* The masthead is "Index" alone, set like a field: the word stands on a rule a field
+   wide, four columns, and the newest half-year's period and count hang from it. The
+   rule stops where the field does, so the white beside "Index" and the white below it
+   are one space; a rule across the frame cut them in two. */
+.index-masthead { margin-top: clamp(48px, 8vh, 112px); }
+
+.index-title {
+  /* Pull the stem of the I onto the column edge: large type shows its side bearing. */
+  margin: 0 0 0 -.07em;
+  /* Sized from the frame (100cqi), so the word always fits its four columns. */
+  font-size: max(72px, 14cqi);
+  font-weight: 500;
+  line-height: .8;
+  letter-spacing: -.045em;
+  /* The box ends on the baseline, whatever the font, so the rule below stands at the
+     same distance from the type as a field's rule from its picture. */
+  text-box: trim-both cap alphabetic;
+}
+
+/* ── Fields ── */
+
+.index-entry { position: relative; }
+
+.index-entry__picture { padding-bottom: 14px; }
+
+.index-entry__media {
+  display: block;
+  width: 100%;
+  height: auto;
+  outline: 1px solid rgb(17 17 17 / .08);
+  outline-offset: -1px;
+}
+
+.index-entry__caption {
+  display: flex;
+  flex-direction: column;
+  padding: 15px 0 var(--row-space);
+  /* The field's rule, and over it a red one that hover draws from the left edge.
+     Backgrounds, not a border and a positioned pseudo-element: a border would hide
+     the red, and a positioned caption would contain the title link's cover, which
+     must span the whole field. */
+  background:
+    linear-gradient(var(--accent-editorial), var(--accent-editorial)) no-repeat 0 0 / 0 2px,
+    linear-gradient(var(--ink-editorial), var(--ink-editorial)) no-repeat 0 0 / 100% 1px;
+  transition: background-size .5s cubic-bezier(.2,.8,.2,1);
+}
+
+/* The meta line reads first but follows the title in the source, so the title is
+   what a screen reader meets first. */
+.index-entry__caption > .meta-line { order: -1; margin: 0 0 12px; }
+
+/* Each half-year opens with a heavier rule across the frame. From it hang the
+   half-year's name, at a section head's size, and under it its count in the meta line's
+   voice. Above the rule, half again the space between rows; below the count, half of it.
+   The newest one's rule is the one under "Index", as a field's rule under its picture. */
+.index-period {
+  margin: calc(var(--row-space) * .5) 0;
+  padding-top: 15px;
+  border-top: 2px solid var(--ink-editorial);
+}
+
+.index-period__name {
+  display: block;
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -.01em;
+  /* Hangs from the rule by its cap height, as a caption's first line does. */
+  text-box: trim-start cap alphabetic;
+}
+
+.index-period > .meta-line { margin-top: 8px; }
+
+.index-masthead + .index-block > .index-period { --reveal-order: 1; margin-top: 14px; }
+
+.index-entry__title {
+  margin: 0;
+  font-size: var(--title-size);
+  font-weight: 500;
+  line-height: 1.18;
+  letter-spacing: -.015em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  transition: color .25s ease;
+}
+
+/* CJK lines break only between phrases (Phrased.astro marks them with <wbr>). */
+.index-entry__title.is-cjk { line-height: 1.32; letter-spacing: 0; word-break: keep-all; }
+
+/* A post without an image: the title, set large, is the picture. Its size follows the
+   frame (100cqi), so it keeps its measure against the four columns at every width; CJK
+   is set about an eighth smaller, since its glyphs fill the em box and read larger. Large
+   Latin type is pulled left by its side bearing, as "Index" is. */
+.index-entry__title--text {
+  margin-left: -.04em;
+  font-size: clamp(26px, 4cqi, 50px);
+  line-height: 1.04;
+  letter-spacing: -.03em;
+  /* A title stands on its line by its baseline, as an image by its foot. */
+  text-box: trim-end cap alphabetic;
+}
+
+.index-entry__title--text.is-cjk { margin-left: 0; font-size: clamp(23px, 3.5cqi, 44px); line-height: 1.16; letter-spacing: -.01em; }
+
+/* An image note: under its image, one sentence in the voice of a caption. */
+.index-entry__title--image,
+.index-entry__title--image.is-cjk {
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.6;
+  letter-spacing: 0;
+  text-wrap: pretty;
+}
+
+.index-entry__summary {
+  max-width: 32em;
+  margin: 10px 0 0;
+  color: var(--muted-editorial);
+  font-size: 14px;
+  line-height: 1.6;
+  text-wrap: pretty;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* A text post's caption has no title: its summary comes first. */
+.index-entry__caption > .index-entry__summary:first-child { margin-top: 0; }
+
+/* Two text posts in one field: the upper one is a whole small field, title, rule and
+   caption, set above the lower one's title. */
+.index-text { position: relative; z-index: 2; }
+.index-text > .index-entry__title { margin-bottom: 14px; }
+.index-text > .index-entry__caption { padding-bottom: clamp(28px, 3vw, 40px); }
+
+/* The title link covers the whole field, so the accessible name stays the title alone.
+   The cover stops where the caption's text does; the row space below belongs to no
+   field. The upper post of two covers its own small field, above the lower one's cover. */
+.index-entry__link { color: inherit; text-decoration: none; outline: none; }
+.index-entry__link::after { content: ''; position: absolute; inset: 0 0 var(--row-space); z-index: 1; }
+.index-text .index-entry__link::after { inset: 0; }
+
+/* Hover and keyboard focus speak alike: the rule of the post pointed at turns red, and
+   its title with it. Keyboard focus also underlines the title, so it reads without
+   hover's pointer. */
+.index-entry:is(:hover, :focus-within):not(:has(.index-text:is(:hover, :focus-within))) > .index-entry__caption,
+.index-text:is(:hover, :focus-within) > .index-entry__caption { background-size: 100% 2px, 100% 1px; }
+.index-entry:is(:hover, :focus-within):not(:has(.index-text:is(:hover, :focus-within))) .index-entry__title:not(.index-text *),
+.index-text:is(:hover, :focus-within) .index-entry__title { color: var(--accent-editorial); }
+.index-entry__link:focus-visible {
+  text-decoration: underline;
+  text-decoration-thickness: max(2px, .05em);
+  text-underline-offset: .18em;
+}
+
+/* ── Narrow screens: one field per line, everything flush left, where reading starts.
+   An upright picture takes two thirds of the width, so it keeps to the screen's height;
+   its rule and caption take the full width, as every other field's do. Text is set
+   large against the frame. ── */
+
+@media (max-width: 639.98px) {
+  .index-entry[data-span="4"]:is([data-shape="portrait"], [data-shape="square"]) .index-entry__media { width: calc((100% + var(--frame-gap)) * 4 / 6 - var(--frame-gap)); }
+  .universe-index { --title-size: 20px; }
+  .index-entry__title--text { font-size: clamp(30px, 9cqi, 40px); }
+  .index-entry__title--text.is-cjk { font-size: clamp(26px, 8cqi, 35px); }
+  .index-entry__title--image,
+  .index-entry__title--image.is-cjk { font-size: 16px; }
+}
+
+/* ── Wide screens: rows on twelve columns. ── */
+
+@media (min-width: 640px) {
+  .index-masthead + .index-block > .index-period { width: calc((100% + var(--frame-gap)) / 3 - var(--frame-gap)); }
+
+  /* Each row is its own grid, so a row never borrows a track from the next. Its four
+     tracks run through every field by subgrids: the title of the upper of two text
+     posts, that post's caption, the picture, the caption. Every picture of a row stands
+     on one line and every caption hangs from it; so do the upper posts' titles and
+     captions, so their rules line up across the row too. The first track is flexible:
+     a picture taller than the three tracks it spans lengthens that one alone, so the
+     two posts of a column stay together at its foot. A field starts where the layout
+     put it (--start), so a row may leave its empty field on either side. */
+  .index-row {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-rows: 1fr auto auto auto;
+    column-gap: var(--frame-gap);
+  }
+
+  .index-entry {
+    grid-column: var(--start) / span 4;
+    grid-row: 1 / -1;
+    display: grid;
+    grid-template-rows: subgrid;
+  }
+
+  .index-entry[data-span="8"] { grid-column-end: span 8; }
+  .index-entry__picture { grid-row: 1 / span 3; display: grid; grid-template-rows: subgrid; }
+  .index-entry__media { grid-row: 1 / -1; align-self: end; }
+  .index-entry__picture > .index-entry__title { grid-row: 3; align-self: end; }
+  .index-text { grid-row: 1 / span 2; display: grid; grid-template-rows: subgrid; }
+  .index-text > .index-entry__title { grid-row: 1; align-self: end; }
+  .index-text > .index-entry__caption { grid-row: 2; }
+  .index-entry > .index-entry__caption { grid-row: 4; }
+
+  /* A near miss (lib/editorial.ts, fitHeights): the picture takes the height of the
+     field named by --fit-span and --fit-ratio and keeps its field's width, cropped top
+     and bottom alike, by a tenth of its height at most. */
+  .index-entry[data-fit] .index-entry__media {
+    height: calc(((100cqi + var(--frame-gap)) * var(--fit-span) / 12 - var(--frame-gap)) / var(--fit-ratio));
+    object-fit: cover;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .universe-index,
+  :root[data-route-transition="return"] .universe-index { --reveal-duration: .01ms; --reveal-delay: 0s; --reveal-step: 0ms; }
+  .index-entry__caption,
+  .index-entry__title { transition: none; }
+}

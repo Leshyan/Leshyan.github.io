@@ -1,0 +1,66 @@
+---
+// One field of the index (layout: lib/editorial.ts, styles: article-index.css). Every
+// post has the same anatomy: a picture, a rule, and a caption hanging from it.
+// - An image post: its image is the picture.
+// - A text post: its title, set large, is the picture.
+// - Two text posts in one field: the upper one complete, title, rule and caption, set
+//   above the lower one's title, which stands on the row's line like any picture; the
+//   lower one's caption hangs from the field's rule.
+import { Image } from 'astro:assets';
+import type { CollectionEntry } from 'astro:content';
+import IndexCaption from './IndexCaption.astro';
+import IndexTitle from './IndexTitle.astro';
+import { mediaShape, type EntryKind, type Field } from '../lib/editorial';
+
+export interface IndexItem {
+  id: string;
+  data: CollectionEntry<'posts'>['data'];
+  number?: string;
+  /** Place in the index, newest first: sets the reveal order. */
+  order: number;
+  kind: EntryKind;
+  ratio?: number;
+  title?: string;
+  description: string;
+  published: Date;
+}
+
+interface Props {
+  field: Field<IndexItem>;
+}
+
+const { field: { entries, span, start, fit } } = Astro.props;
+// A column lists its posts newest first: the upper post is the newer.
+const [upper, lower] = entries.length === 2 ? entries : [undefined, entries[0]];
+const media = lower.data.media;
+const style = [`--order: ${lower.order}`, `--start: ${start}`, ...(fit ? [`--fit-span: ${fit.span}`, `--fit-ratio: ${fit.ratio}`] : [])].join('; ');
+// Raster images get a srcset sized to their field; an SVG is resolution-independent and is served once.
+const raster = media && media.src.format !== 'svg' && {
+  widths: [480, 960, 1440, 1920],
+  sizes: span === 8
+    ? '(min-width: 1240px) 816px, (min-width: 640px) 66vw, 92vw'
+    : '(min-width: 1240px) 396px, (min-width: 640px) 33vw, 62vw',
+};
+---
+
+<article
+  class:list={['index-entry', { 'index-entry--column': upper }]}
+  data-kind={lower.kind}
+  data-shape={media ? mediaShape(media.src) : undefined}
+  data-span={span}
+  data-fit={fit ? '' : undefined}
+  style={style}
+>
+  <div class="index-entry__picture">
+    {upper && (
+      <section class="index-text">
+        <IndexTitle id={upper.id} kind="text" text={upper.title ?? ''} />
+        <IndexCaption item={upper} />
+      </section>
+    )}
+    {media
+      ? <Image class="index-entry__media" src={media.src} alt={media.alt} {...(raster || {})} />
+      : <IndexTitle id={lower.id} kind="text" text={lower.title ?? ''} />}
+  </div>
+  <IndexCaption item={lower} />
+</article>

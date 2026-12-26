@@ -1,0 +1,19 @@
+---
+// A post's title on the index, and its one link. The link's cover (article-index.css)
+// stretches over the post's part of the field, so the click target is large while the
+// link's accessible name stays the title, or, for an image note, its sentence.
+import Phrased from './Phrased.astro';
+import { hasCjk, type EntryKind } from '../lib/editorial';
+
+interface Props {
+  id: string;
+  kind: EntryKind;
+  text: string;
+}
+
+const { id, kind, text } = Astro.props;
+---
+
+<h3 class:list={['index-entry__title', `index-entry__title--${kind}`, { 'is-cjk': hasCjk(text) }]}>
+  <a class="index-entry__link" href={`/posts/${encodeURIComponent(id)}`}><Phrased text={text} /></a>
+</h3>

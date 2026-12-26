@@ -1,61 +1,90 @@
 import { UniverseEngine } from '../UniverseEngine';
-import { wireBurstOrigin } from './burstOrigin';
-import { wireEditorialAudit } from './editorialAudit';
-import { wireIndexHighlight } from './indexHighlight';
-import {
-  applyFallbackState,
-  getRouteKind,
-  getRouteSlug,
-  resetFreshHomeTransition,
-  restoreReturnTransition,
-  restoreSettledPaper,
-  wireNavigationGuard,
-} from './routeTransition';
+import { UniverseStateMachine } from '../core/UniverseStateMachine';
+import { watchPaperCoverage } from './paperReveal';
+import { applyReturnTransition, getRouteKind, wireNavigationGuard } from './routeTransition';
+
+const root = document.documentElement;
+const machine = new UniverseStateMachine('cover');
+let engine: UniverseEngine | null = null;
+/* The cover plays once per document load, and only if that load is the home page.
+   Every later visit to the index (client-side navigation) shows it directly. */
+let coverPending = true;
+
+const publish = () => {
+  root.dataset.universeState = machine.state;
+};
+
+const stopCover = () => {
+  engine?.dispose();
+  engine = null;
+};
+
+const showIndex = () => {
+  stopCover();
+  machine.force('index');
+  publish();
+};
+
+const playCover = (shell: HTMLElement) => {
+  const paper = shell.querySelector<HTMLElement>('#index-paper-layer');
+  publish();
+  try {
+    let originX = window.innerWidth / 2;
+    let originY = window.innerHeight / 2;
+    engine = new UniverseEngine(shell, {
+      onCollapseStart(clientX, clientY) {
+        originX = clientX;
+        originY = clientY;
+        root.style.setProperty('--burst-x', `${clientX}px`);
+        root.style.setProperty('--burst-y', `${clientY}px`);
+        machine.transition('collapse');
+        publish();
+      },
+      onCollapseEnd() {
+        stopCover();
+        machine.transition('bigbang');
+        publish();
+        const bursting = () => getRouteKind() === 'home' && machine.state === 'bigbang';
+        if (!paper) {
+          showIndex();
+          return;
+        }
+        watchPaperCoverage(paper, originX, originY, bursting, () => {
+          machine.transition('index');
+          publish();
+        });
+      },
+    });
+    engine.start();
+  } catch (error) {
+    // Without WebGL there is no cover to play: go straight to the index.
+    console.error('The cover star field could not start; showing the index.', error);
+    showIndex();
+  }
+};
+
+const applyRoute = () => {
+  const shell = document.querySelector<HTMLElement>('#universe-shell');
+  if (!shell) return;
+  applyReturnTransition();
+  const route = getRouteKind();
+  const playNow = coverPending && route === 'home';
+  coverPending = false;
+
+  if (route === 'post') {
+    stopCover();
+    delete root.dataset.universeState;
+  } else if (playNow) {
+    playCover(shell);
+  } else {
+    showIndex();
+  }
+};
 
 export function bootUniverseShell() {
-  const boot = () => {
-    const shell = document.querySelector<HTMLElement>('#universe-shell');
-    if (!shell || !window.__NEBULA_CONTENT__) return;
-    const persistentUniverse = Boolean(window.__nebulaUniverse);
-    resetFreshHomeTransition(persistentUniverse);
-    restoreReturnTransition();
-    if (window.__nebulaUniverseUnavailable) {
-      applyFallbackState();
-      return;
-    }
-
-    if (!window.__nebulaUniverse) {
-      try {
-        window.__nebulaUniverse = new UniverseEngine(shell, {
-          content: window.__NEBULA_CONTENT__,
-          initialRoute: getRouteKind(),
-          initialSlug: getRouteSlug(),
-        });
-        delete document.documentElement.dataset.universeUnavailable;
-        window.__nebulaUniverse.start();
-      } catch (error) {
-        console.error('Nebula universe could not start; using the content fallback.', error);
-        window.__nebulaUniverseUnavailable = true;
-        applyFallbackState();
-        return;
-      }
-    }
-
-    restoreSettledPaper(persistentUniverse);
-    window.__nebulaUniverse.handleRoute(getRouteKind(), getRouteSlug());
-  };
-
-  wireNavigationGuard(() => window.__nebulaUniverse);
-  wireIndexHighlight();
-  wireEditorialAudit();
-  wireBurstOrigin(getRouteKind);
-  boot();
-
-  if (!window.__nebulaPageLoadWired) {
-    window.__nebulaPageLoadWired = true;
-    // after-swap runs before the new page is painted. Re-assert the persistent
-    // engine state immediately so route-level CSS never sees a transient state-less document.
-    document.addEventListener('astro:after-swap', boot);
-    document.addEventListener('astro:page-load', boot);
-  }
+  wireNavigationGuard();
+  // after-swap runs before the new document is painted, and Astro has just
+  // replaced <html>'s attributes: re-publish the state before CSS sees it.
+  document.addEventListener('astro:after-swap', applyRoute);
+  applyRoute();
 }
