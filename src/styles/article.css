@@ -3,7 +3,9 @@
    meta line (editorial.css). On narrow screens one column; from 920px, twelve columns:
    the margin column, one to four, holds the cover, the meta line and the section
    heads; the reading column follows it, to the tenth column from 1100px and to the
-   eleventh below. A rule spans what stands on it and what hangs from it, and no more. */
+   eleventh below. A rule spans what stands on it and what hangs from it, and no more.
+   Only what belongs to a rule as a caption does hangs close under it; a head and its
+   text keep clear of their rule. */
 
 html[data-page-kind="post"],
 html[data-page-kind="post"] body {
@@ -15,7 +17,14 @@ html[data-page-kind="post"] body {
 .article-page {
   /* The line the reading column ends on; across a single column, the frame's edge. */
   --read-end: -1;
-  --section-space: clamp(28px, 3vw, 44px);
+  /* The one larger white of the text, at every width: above a section head's rule, a
+     thematic break and the notes, and between the opening and the text; twice it
+     before the foot line. */
+  --section-space: 44px;
+  /* A section head and its text stand under their rule, not against it; only what
+     hangs from a rule by its meaning, the opening's meta line and standfirst, a note's
+     sentence, does so (15px). */
+  --rule-gap: 24px;
   position: relative;
   z-index: 3;
   display: flex;
@@ -42,7 +51,7 @@ html[data-route-transition="return"][data-page-kind="post"] .article-page {
 }
 
 /* A short page still closes at the foot of the window. */
-.article-footline { margin-top: auto; padding-top: clamp(64px, 9vw, 128px); }
+.article-footline { margin-top: auto; padding-top: calc(2 * var(--section-space)); }
 
 /* ── Opening ──
    Rows: the cover above the title on narrow screens; what stands on the rule (the
@@ -152,7 +161,7 @@ html[data-route-transition="return"][data-page-kind="post"] .article-page {
   --rule-light: rgb(17 17 17 / .14);
   --rule-row: rgb(17 17 17 / .1);
   max-width: 38em;
-  margin-top: clamp(40px, 5vw, 72px);
+  margin-top: var(--section-space);
   font-size: 17px;
   /* Latin text leads at 1.6. Chinese, whose glyphs fill the em box, needs more air
      between its lines: 1.85. */
@@ -162,7 +171,11 @@ html[data-route-transition="return"][data-page-kind="post"] .article-page {
 
 .article-body:lang(zh) { line-height: 1.85; }
 
-.article-body > * { margin: 0 0 1.3em; }
+/* Space is set above an element, by what it is, never below it. From 920px the text is
+   a grid, whose items' margins add where block margins would collapse; with one margin
+   to each gap, every gap is the same at every width. */
+.article-body > * { margin: 0; }
+.article-body > * + * { margin-top: 1.3em; }
 
 /* Text is set flush left and ragged right, in Chinese too: justifying a line that ends
    before a long Latin word spaces its characters apart. No paragraph ends on a word or
@@ -170,13 +183,13 @@ html[data-route-transition="return"][data-page-kind="post"] .article-page {
 .article-body :is(p, li, dd) { text-wrap: pretty; }
 .article-body:lang(en) :is(p, li, dd) { hyphens: auto; hyphenate-limit-chars: 7 3 3; }
 
-/* A section head hangs from a hairline. From 920px it stands in the margin column and
-   the text it heads starts level with it. A first-level head in the text is set as a
+/* A section head stands under a hairline, 24px down (--rule-gap). From 920px it stands
+   in the margin column and the text it heads starts level with it. A first-level head in the text is set as a
    section head: the title is the page's only larger head. */
 .article-body > :is(h1, h2) {
   position: relative;
-  margin: var(--section-space) 0 1em;
-  padding-top: 14px;
+  margin-top: var(--section-space);
+  padding-top: var(--rule-gap);
   font-size: 22px;
   font-weight: 500;
   line-height: 1.3;
@@ -197,10 +210,15 @@ html[data-route-transition="return"][data-page-kind="post"] .article-page {
 }
 
 /* Inside a section, two more levels: the text's size in bold, then the small size (that
-   of tables, code and notes) in bold, for the fourth level and any below it. */
+   of tables, code and notes) in bold, for the fourth level and any below it. Each has
+   about 30px above it, more than a paragraph's space, and little below: it belongs to
+   what follows. A head straight after another keeps close to it. */
 .article-body > :is(h3, h4, h5, h6) { font-weight: 600; line-height: 1.5; text-wrap: pretty; }
-.article-body > h3 { margin: 1.8em 0 .6em; font-size: 1em; }
-.article-body > :is(h4, h5, h6) { margin: 1.6em 0 .4em; font-size: 14px; }
+.article-body > h3 { margin-top: 1.8em; font-size: 1em; }
+.article-body > :is(h4, h5, h6) { margin-top: 2.2em; font-size: 14px; }
+.article-body > h3 + * { margin-top: .6em; }
+.article-body > :is(h4, h5, h6) + * { margin-top: .4em; }
+.article-body > :is(h1, h2) + * { margin-top: 1em; }
 
 .article-body a {
   color: var(--accent-editorial);
@@ -297,10 +315,11 @@ html[data-route-transition="return"][data-page-kind="post"] .article-page {
 .article-body > hr {
   width: calc((100cqi + var(--frame-gap)) / 6 - var(--frame-gap));
   height: 1px;
-  margin: var(--section-space) 0;
+  margin-top: var(--section-space);
   border: 0;
   background: var(--ink-editorial);
 }
+.article-body > hr + * { margin-top: var(--section-space); }
 
 /* Pictures in the text are edged as the covers are, so a white one keeps its outline;
    a caption is set as a note is, small and muted. */
@@ -336,8 +355,7 @@ html[data-route-transition="return"][data-page-kind="post"] .article-page {
 /* A fold stands between two light rules; its sign is red, a plus that turns to a minus
    when it opens, and what it holds is set in under its summary. */
 .article-body details { padding: 8px 0; border-block: 1px solid var(--rule-light); }
-.article-body > details:has(+ details) { margin-bottom: 0; }
-.article-body > details + details { border-top: 0; }
+.article-body > details + details { margin-top: 0; border-top: 0; }
 .article-body summary { cursor: pointer; list-style: none; font-weight: 500; }
 .article-body summary::-webkit-details-marker { display: none; }
 .article-body summary::before {
@@ -420,14 +438,22 @@ html[data-route-transition="return"][data-page-kind="post"] .article-page {
 .article-body tr:last-child > td { border-bottom: 0; }
 .article-body td:first-child { font-weight: 500; }
 
-.article-body .katex-display { margin: 1.5em 0; padding: .2em 0; overflow: auto hidden; scrollbar-width: thin; }
+/* Display math keeps more space around it than a paragraph, though less than what a
+   head, a break or the grid sets beside it (:where adds no weight). */
+.article-body :where(.katex-display) { margin: 1.5em 0; }
+.article-body > :where(.katex-display) { margin-bottom: 0; }
+.article-body > :where(.katex-display) + * { margin-top: 1.5em; }
+.article-body .katex-display { padding: .2em 0; overflow: auto hidden; scrollbar-width: thin; }
 .article-body .katex-display > .katex { text-align: left; }
 
 /* Markdown footnotes: a small coda under a hairline, their heading for screen readers
    only. The note a reader has jumped to turns to ink. */
-.article-body > .footnotes { margin-top: var(--section-space); padding-top: 14px; border-top: 1px solid var(--ink-editorial); color: var(--muted-editorial); font-size: 14px; line-height: 1.7; }
+.article-body > .footnotes { margin-top: var(--section-space); padding-top: var(--rule-gap); border-top: 1px solid var(--ink-editorial); color: var(--muted-editorial); font-size: 14px; line-height: 1.7; }
 .article-body .footnotes li:target { color: var(--ink-editorial); }
 .article-body .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* The text's first element stands at the opening's distance, whatever it is. */
+.article-body > :first-child { margin-top: 0; }
 
 /* A jump to a head or a note stops a little short of it. */
 .article-body [id] { scroll-margin-top: 24px; }
@@ -516,9 +542,10 @@ html[data-route-transition="return"][data-page-kind="post"] .article-page {
      spans that row and the next, so a head of two lines beside a short first element
      (a minor head, a line of text) does not hold the second element down. */
   .article-body > * { grid-column: 5 / var(--read-end); min-width: 0; }
-  .article-body > :is(h1, h2) { grid-column: 1 / span 4; grid-row: span 2; margin-bottom: 0; }
+  .article-body > :is(h1, h2) { grid-column: 1 / span 4; grid-row: span 2; }
   .article-body > hr { grid-column: 5 / span 1; width: auto; }
-  .article-body > :is(h1, h2) + * { margin-top: calc(var(--section-space) + 14px); text-box: trim-start cap alphabetic; }
+  .article-body > :is(h1, h2) + * { margin-top: calc(var(--section-space) + var(--rule-gap)); text-box: trim-start cap alphabetic; }
+  .article-body > :is(h1, h2):first-child + * { margin-top: var(--rule-gap); }
 
   /* The head's hairline runs on over the reading column: 100cqi is the frame's width. */
   .article-body > :is(h1, h2)::before { width: calc((100cqi + var(--frame-gap)) * (var(--read-end) - 1) / 12 - var(--frame-gap)); }

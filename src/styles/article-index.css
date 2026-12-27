@@ -123,13 +123,16 @@
    what a screen reader meets first. */
 .index-entry__caption > .meta-line { order: -1; margin: 0 0 12px; }
 
-/* Each half-year opens with a heavier rule across the frame. From it hang the
-   half-year's name, at a section head's size, and under it its count in the meta line's
-   voice. Above the rule, half again the space between rows; below the count, half of it.
-   The newest one's rule is the one under "Index", as a field's rule under its picture. */
+/* Each half-year opens with a heavier rule across the frame. Under it stand the
+   half-year's name, at a section head's size, and its count in the meta line's voice,
+   24px down, as a section head stands under its rule on the article page: a head does
+   not press against its rule. Above the rule, half again the space between rows; below
+   the count, half of it. The newest one's rule is the one under "Index", as a field's
+   rule under its picture, and its name hangs from it as a caption does (15px): it is
+   the masthead's subtitle. */
 .index-period {
   margin: calc(var(--row-space) * .5) 0;
-  padding-top: 15px;
+  padding-top: 24px;
   border-top: 2px solid var(--ink-editorial);
 }
 
@@ -139,13 +142,13 @@
   font-weight: 500;
   line-height: 1.2;
   letter-spacing: -.01em;
-  /* Hangs from the rule by its cap height, as a caption's first line does. */
+  /* Measured from the rule to its cap height, as a caption's first line is. */
   text-box: trim-start cap alphabetic;
 }
 
 .index-period > .meta-line { margin-top: 8px; }
 
-.index-masthead + .index-block > .index-period { --reveal-order: 1; margin-top: 14px; }
+.index-masthead + .index-block > .index-period { --reveal-order: 1; margin-top: 14px; padding-top: 15px; }
 
 .index-entry__title {
   margin: 0;
