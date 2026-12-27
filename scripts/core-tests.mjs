@@ -185,6 +185,35 @@ assert(fits([{ span: 4, ratio: 2 }, { span: 4, ratio: 0.8 }, { span: 8 }]) === '
 assert(fits([{ span: 4, ratio: 0.95 }, { span: 4, ratio: 1 }, { span: 4, ratio: 1.5 }]) === '4/1 - -', 'a near miss was missed, or a contrast was aligned, in a triple');
 assert(fits([]) === '' && fits([{ span: 8 }]) === '-', 'a row without pictures got a fit');
 
+// Quotation marks in Chinese text, after Markdown's smart quotes have set them.
+const quotes = await load('src/lib/cjk-quotes.ts');
+const requote = (...runs) => quotes.requote(runs).join('|');
+assert(requote('比如”页面”和”相关文章”') === '比如“页面”和“相关文章”', 'Chinese double quotes were not paired');
+assert(requote('“quotes” 与 don’t，’指针’') === '“quotes” 与 don’t，‘指针’', 'an apostrophe was taken for a quote, or a single quote beside Han was not paired');
+assert(requote('Say ”hi” and don’t') === 'Say ”hi” and don’t', 'a block with no Han text was changed');
+assert(requote('用”', '”包住') === '用“|”包住', 'a code span between two quotes broke their pairing');
+const tree = { type: 'root', children: [
+  { type: 'paragraph', children: [{ type: 'text', value: '强迫用户”' }, { type: 'strong', children: [{ type: 'text', value: '飞行' }] }, { type: 'text', value: '”。' }] },
+  { type: 'code', value: 'puts("”x”")' },
+] };
+quotes.default()(tree);
+assert(tree.children[0].children.map((n) => n.value ?? n.children[0].value).join('|') === '强迫用户“|飞行|”。', 'quotes split by emphasis were not paired');
+assert(tree.children[1].value === 'puts("”x”")', 'a code block was requoted');
+
+// The fonts a page is given: its Chinese subset holds what it shows beyond Latin.
+const fonts = await load('src/lib/fonts.ts');
+const sorted = (text) => [...new Set(text)].sort((a, b) => a.codePointAt(0) - b.codePointAt(0)).join('');
+const pageCut = (text) => fonts.pageCut(text, (codePoint) => fonts.inRanges(codePoint, fonts.LATIN)).map((codePoint) => String.fromCodePoint(codePoint)).join('');
+assert(fonts.shownText('<head><title>标题</title></head><body><p>正&amp;文<!-- 注 --></p><script>"脚本"</script><style>a{content:"样"}</style><span class="katex-mathml"><math><mi>数</mi></math></span>&#x4E2D;&#20013;</body>').replace(/\s/g, '') === '正&文中中',
+  'a page was taken to show its head, a comment, a script, a style or MathML, or an entity stayed encoded');
+assert(pageCut('An English page — with an ellipsis… and “quotes” ↩') === '', 'an English page got a Chinese subset for its punctuation');
+assert(pageCut('中文——它…… “引” x\u200B') === sorted('中文它引—…'), 'a Chinese page\'s subset missed its text or its dashes, or took Latin, quotes, spaces or format characters');
+assert(pageCut('≈ 2') === '≈', 'a character beyond the Latin faces was left to the system');
+assert(fonts.unicodeRange(fonts.toRanges([0x41, 0x42, 0x43, 0x45])) === 'U+41-43,U+45', 'code points were not written as the fewest ranges');
+const devFaces = fonts.devFontFaces();
+assert(fonts.FACES.every((face) => devFaces.includes(`/__fonts/${face.file}`)) && devFaces.includes(`"${fonts.PUNCTUATION_FAMILY}"`),
+  'dev pages miss a face, or the punctuation family');
+
 // sampling.ts imports math.ts, and phrases.ts imports editorial.ts and BudouX, which a
 // data: URL import cannot resolve, so these modules are transpiled into a temporary
 // directory, beside a link to the project's packages, and imported from there.
@@ -251,3 +280,5 @@ console.log('  index layout: half-year blocks newest first, every post once, row
 console.log('  text columns of neighbours; no empty shaft, across half-years too; other half-years never move; order-independent; bounded time');
 console.log('  near-miss picture heights aligned, clear steps kept');
 console.log('  CJK lines break between phrases, not beside function words');
+console.log('  Chinese quotation marks paired after smart quotes; apostrophes and code kept');
+console.log('  a page\'s Chinese subset: what it shows beyond Latin, dashes and ellipses only with Chinese');

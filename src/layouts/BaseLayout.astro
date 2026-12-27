@@ -1,6 +1,7 @@
 ---
 import { ClientRouter } from 'astro:transitions';
 import UniverseShell from '../components/UniverseShell.astro';
+import { devFontFaces } from '../lib/fonts';
 
 interface Props {
   title: string;
@@ -27,6 +28,9 @@ const {
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <ClientRouter fallback="animate" />
+    {/* The build writes each page's faces into its head (integrations/fonts.ts); in dev the
+        page loads the whole sources. */}
+    {import.meta.env.DEV && <style is:inline set:html={devFontFaces()} />}
     <noscript>
       <style>
         /* Without scripts there is no cover to play: the index stands on its paper at once. */

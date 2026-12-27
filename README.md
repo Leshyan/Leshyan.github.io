@@ -31,6 +31,8 @@ npm run verify
 npm run verify:offline
 ```
 
+The fonts are the site's own (`fonts/`, see its README): the build cuts each page the glyphs it shows, as WOFF2 subsets, and `npm run dev` serves them whole. Nothing is loaded from another server.
+
 The site icon is `public/favicon.svg`, a red serif L drawn as a path. `public/favicon.ico` (16 and 32 px) and `public/apple-touch-icon.png` (180 px) are rendered from it; after changing the SVG, run `npm run icons` (it needs a Chromium: `npx playwright install chromium` once, or `CHROME_PATH=/path/to/chrome`).
 
 ## Content workflow
@@ -71,6 +73,7 @@ media:
 ## Structure
 
 ```text
+fonts/                           the fonts' sources (TTF), their licences and provenance
 src/
 ├─ assets/media/                 images referenced from post frontmatter
 ├─ components/
@@ -83,8 +86,11 @@ src/
 ├─ content/posts/*.md            posts (frontmatter is the source of truth)
 ├─ content.config.ts             post schema (title optional, media required without it)
 ├─ data/themes.ts                topic labels
+├─ integrations/fonts.ts         after the build, each page's font subsets and its @font-face rules
 ├─ layouts/BaseLayout.astro      document shell, ClientRouter, no-script fallback
+├─ lib/cjk-quotes.ts             quotation marks in Chinese text, paired after Markdown's smart quotes
 ├─ lib/editorial.ts              index rules: entry kinds, image shape, numbering, the layout solver, picture heights
+├─ lib/fonts.ts                  the faces, their ranges and features, the text a page shows
 ├─ lib/phrases.ts                CJK phrase boundaries (BudouX phrase model ∩ ICU word dictionary)
 ├─ lib/universe/
 │  ├─ UniverseEngine.ts          the cover: renderer, pointer, collapse, disposal
@@ -115,10 +121,12 @@ scripts/                         audit, syntax scan, core tests, icon rendering
 - **Article page:** the index's paper, ink, red, frame, and top and foot lines; INDEX, flush right, leads back.
   - From 920px the four columns on the left are a margin column and the reading column follows: columns 5–10 (5–11 below 1100px), about 35 Chinese characters a line.
   - The opening is set like a field. The cover stands in the margin column, its foot on the same heavy rule as the title's in the reading column; the number, topic and date hang from the rule under the cover, the standfirst under the title. A post without an image is the same page without the cover. An image note's image stands in the reading column on a hairline, its sentence hanging below.
-  - Section heads stand in the margin column on a hairline, level with the text they head. Code stands on the paper between two light rules, keeps to the reading column and scrolls a long line; tables keep to it too. Code is coloured by the page: keywords red, comments grey, all else ink.
-  - A post written in Chinese is marked `lang="zh-Hans"`; its paragraphs are justified, and no paragraph ends on a word or two alone.
+  - Section heads stand in the margin column on a hairline, level with the text they head. Code is set on a surface a shade darker than the paper, as wide as the reading column, headed by the language its fence names in the meta line's voice; a long line scrolls, and on a phone it wraps, the continuation set in two characters past the line's own indent. A table is set as The Economist sets its tables: a hairline of ink above and below, the column heads small and muted over another, a line a shade darker than the paper between rows, no vertical lines, and the first column, the rows' labels, in the medium weight; it keeps its own width and, when wider than the reading column, scrolls sideways between its rules. Code is coloured by the page: keywords red, comments grey, a diff's removed lines grey, all else ink.
+  - Text is flush left and ragged right, in Chinese too; no paragraph ends on a word or two alone, and English hyphenates. A post written in Chinese is marked `lang="zh-Hans"`: it leads at 1.85 (English 1.6), its emphasis takes emphasis dots under the text instead of a slanted italic, and its quotation marks are paired again after Markdown's smart quotes, which close both marks beside Han text (`lib/cjk-quotes.ts`).
+  - Every Markdown element has a style in the page's terms, those no post uses yet included: heads of every level (an `h1` in the text is set as a section head, `h4`–`h6` as one small head), loose, nested and task lists, aligned and wide tables, footnotes, marked text, keys, sub- and superscripts that keep the lines even, pictures edged like covers with captions in the notes' voice, folds (`<details>`), embedded frames and video at the column's width, display math that scrolls.
   - Below 920px one column: the cover above the title, upright covers two thirds wide; the rules under the title and the section heads run to the frame's edge.
   - A thematic break (`---`) is a short rule, a column wide, at the head of the text.
+- **Type:** Inter for Latin letters and figures, Noto Sans SC for Chinese, in three weights: 400 for text, 500 for titles, meta lines and table heads, 600 for small heads and strong text. Chinese text takes its dashes, ellipses and middle dots from Noto Sans SC, its quotation marks from Inter. Code is set in Geist Mono, the cover's sentence in EB Garamond. Each was chosen against the others by their rendering on these pages (`TECHNICAL_DECISIONS.md`).
 - **Type sizes:** 11, 14, 17 and 22px (16 and 20 on phones), and above them the display titles sized from the frame: text posts' titles on the index, the article title, "Index".
 
 ## Robustness

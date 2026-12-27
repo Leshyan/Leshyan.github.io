@@ -12,8 +12,9 @@ interface Props {
 }
 
 const { id, kind, text } = Astro.props;
+const cjk = hasCjk(text);
 ---
 
-<h3 class:list={['index-entry__title', `index-entry__title--${kind}`, { 'is-cjk': hasCjk(text) }]}>
+<h3 class:list={['index-entry__title', `index-entry__title--${kind}`, { 'is-cjk': cjk }]} lang={cjk ? 'zh-Hans' : undefined}>
   <a class="index-entry__link" href={`/posts/${encodeURIComponent(id)}`}><Phrased text={text} /></a>
 </h3>

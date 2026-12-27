@@ -47,6 +47,8 @@ Parses every TypeScript file and every Astro frontmatter and `<script>` block.
   - fourteen text posts in one half-year, the most fields there can be, lay out in under 5 s (about 0.7 s measured);
 - picture heights (`fitHeights`): a 2:1 landscape beside a square, and a 16:10 picture in eight columns beside a 4:5 portrait, are fitted to the shorter one; a 4:5 portrait beside a 2:1 landscape (a sixth taller) is left as a step; heights far apart and title-only fields are left alone; a triple fits only its near-miss pair;
 - Chinese phrases (`phrases`): a line never ends on 又, 把 or a numeral, nor begins with 的 or 性, nor breaks between Chinese and Latin set solid (「为什么|我又开始|写博客」, 「冬天的|书单」, 「时过5年|重温C」, 「确定性」 whole); Latin text is left whole.
+- Chinese quotation marks (`requote`): in a paragraph holding Han, double marks open and close in turn after Markdown's smart quotes, single marks too beside Han; an apostrophe between Latin letters, code and math are kept.
+- fonts (`lib/fonts.ts`): the text a page shows leaves out its head, scripts, styles, comments and MathML, and decodes entities; an English page needs no Chinese subset; a Chinese page's subset is its Han and the dashes and ellipses beside them, and ≈ alone is cut without them; code points are written as `unicode-range` spans; development declares every face file and the punctuation family.
 
 ## Full gate
 
@@ -55,7 +57,13 @@ npm install
 npm run verify
 ```
 
-Adds `astro check` and a production `astro build`.
+Adds `astro check` and a production `astro build`. The build ends by cutting the fonts and prints their sizes, for the current posts:
+
+```text
+[fonts] Latin 47 + 50 + 9 + 23 KB; Chinese shown on all 3 pages 13 KB, 2 page subsets 70–83 KB
+```
+
+It warns, without failing, of any character a page shows that no face sets.
 
 ## Result for v0.8.0
 
@@ -65,7 +73,7 @@ Static audit PASS
   2 posts validated
   UniverseEngine.ts orchestration size: 198 lines
 Syntax scan PASS
-  16 TypeScript source units parsed
+  19 TypeScript source units parsed
   10 Astro frontmatter/script units parsed
 Core behavior tests PASS
 astro check: 0 errors, 0 warnings, 0 hints
@@ -81,22 +89,25 @@ Run in headless Chromium (playwright-core, SwiftShader WebGL) against the produc
 1. Cover: stars gather toward the pointer, including at a corner of the viewport. After resizing wide → tall → wide before clicking, the field still fills the viewport, unstretched, and still gathers.
 2. Click: the stars fall into the clicked point; the paper circle bursts from the same point; the index appears only once the paper covers the viewport.
 3. Index layout at every width: pictures in a row stand on one line, captions hang from the rule below them, fields fall on the twelve columns. Only a near-miss picture is cropped, top and bottom, and it keeps its field's width.
-   - 2 posts: one row, the landscape in eight columns and the portrait in four, both full width, standing on one line (bottoms at y = 857 at 1440×900), the portrait 88px taller.
+   - 2 posts: one row, the landscape in eight columns and the portrait in four, both full width, standing on one line (bottoms at y = 887 at 1440×900), the portrait 88px taller.
    - "Index" fills 95–97% of its four-column rule at 640, 768, 1024, 1440 and 1920 px (measured); below 640px the rule runs across the frame.
    - 12 posts: "Index" alone on its rule, nothing beside it; below, a landscape in eight columns beside the newest portrait, two fields of two text posts beside a landscape in four, an eight and a four, and a triple; no empty field.
-   - 30 posts: each half-year opens with its rule; every caption of a row, text posts' included, hangs from the same line, and so do the upper posts' rules where two text fields share a row (both at y = 1259 at 1440); text titles stand on the pictures' line by their baseline (within half a pixel); no third is empty in two rows in a row, across half-year breaks too. Of the picture bands, 15% is white (43% with the earlier pair/triple programme); no row is more than 40% white (seven of twelve before); no field with content is more than 36% white (90% before); two rows leave one third empty, each the first row of its half-year.
-   - Text-field heights estimated by the layout (first title's top to last title's foot) are within 14px of the rendered ones at 1440px.
-   - At 1440×900 the real site's first screen holds the top line, "Index" with its half-year's name and count, and both pictures whole (feet at y = 888); the titles begin just below it (y = 944).
+   - 30 posts: each half-year opens with its rule; every caption of a row, text posts' included, hangs from the same line, and so do the upper posts' rules where two text fields share a row (both at y = 1264 at 1440); text titles stand on the pictures' line by their baseline (within half a pixel); no third is empty in two rows in a row, across half-year breaks too. Of the picture bands, 15% is white (43% with the earlier pair/triple programme); no row is more than 40% white (seven of twelve before); no field with content is more than 36% white (90% before); two rows leave one third empty, each the first row of its half-year.
+   - Text-field heights estimated by the layout (first title's top to last title's foot) are within 20px of the rendered ones at 1440px. The largest difference is a neighbour's: a two-line summary beside an upper caption of one line lengthens the grid track both share by 22px.
+   - At 1440×900 the real site's first screen holds the top line, "Index" with its half-year's name and count, and both pictures whole (feet at y = 887); the titles begin just below it (y = 943).
 4. A text post's title, large, stands on the row's line, its number, topic, date and summary hanging below; with two in a field, the upper one is a whole small field above the lower one's title. Image notes show only the image and their sentence, with no number, topic or date.
 5. Hover turns the title of the post pointed at red and draws the red rule under it: with two text posts in a field, only that post's title and rule (the upper post's own, or the field's). Each opens its own post. Tab focuses each post in the order shown, row by row, with the same red and an underlined title (checked for the first ten on the 30-post fixture).
 6. A click anywhere on a field, image included, opens the post.
 7. Article pages, at 1920, 1440, 1100, 1099, 1024, 920, 919, 768, 640 and 390 px:
-   - The top and foot lines have the index's geometry. At 1440 the rule runs 294–1221, 77px (7em at 11px) from the name and from INDEX, and INDEX is flush with the frame.
+   - The top and foot lines have the index's geometry. At 1440 the rule runs 295–1221, 77px (7em at 11px) from the name and from INDEX, and INDEX is flush with the frame.
    - From 920px the reading column starts on column 5 (x = 521 at 1440). The opening's rule and every section head's hairline are 10 columns wide (1029px at 1440), and 11 columns below 1100px. Below 920px both run to the frame's edge (707px at 768).
-   - The cover's foot and the title's baseline, or a note's image's foot, stand 14px above the rule (cover foot and baseline both at y = 322.1 on the C post at 1440). The meta line and the standfirst, or a note's sentence, hang 15px below it. A section head's cap top is level with its text's.
+   - The cover's foot and the title's baseline, or a note's image's foot, stand 14px above the rule (cover foot and baseline both at y = 322.2 on the C post at 1440). The meta line and the standfirst, or a note's sentence, hang 15px below it. A section head's cap top is level with its text's.
    - From 920px a portrait note's image is four columns wide and a square one six, each ending on a column line.
-   - Code has no background: a light rule above and below, as wide as the reading column; a long line scrolls between them. Tables keep to the reading column.
-   - A Chinese post's paragraphs are justified; Chinese and Latin are set an eighth of an em apart, in titles too (过 and 温 in 「时过5年重温C」 measure 1.125 em).
+   - Code stands on a surface of 4% ink, as wide as the reading column, its text 18px in; its language heads it in 11px capitals (C, DIFF, PYTHON, YAML), plain text has none. A long line scrolls, and the label stays aligned with the code at scrollLeft 300.
+   - Tables: 1px ink above and below and under the heads (muted, regular, set on their foot), 1px of 10% ink between rows and none under the last, no vertical lines, the first column in the medium weight and flush with the text. At 390 it wraps, an indented line's continuation set in past its indent (6ch for a 4-space Python line), with no blank lines between. Tables keep to the reading column: the 8-column table scrolls inside it at 390 (562/350px) and stays a `table` with its column heads in the accessibility tree.
+   - Text is flush left in both languages. Chinese and Latin are set an eighth of an em apart, in titles too (过 and 温 in 「时过5年重温C」 measure 1.115 em: an em, an eighth, less the title's −.01em tracking), but not inside code blocks nor before a footnote's number. Chinese text leads at 1.85, English at 1.6; a paragraph with x², H₂O, emphasis dots and a footnote keeps its lines evenly spaced (5 lines, 157px at 17px × 1.85).
+   - In Chinese, `"页面"` renders “页面” and `'指针'` ‘指针’, while don’t keeps its apostrophe; `***指针***` is bold with emphasis dots.
+   - Every element of the kitchen-sink posts (Chinese and English) is styled: a body `h1` stands in the margin column like an `h2`; `h4`–`h6` are 14px bold; the text after a minor head beside a two-line section head follows it directly (no gap); task boxes are hairline squares; aligned table columns keep their alignment; an iframe of 560×315 is the column's width at 16:9; nothing logs an error.
    - At 390 the title is 35px (CJK) against the section heads' 20px; at 1440, 54.6px (CJK) against 22px, the standfirst and text 17px.
    - A thematic break is a rule one column wide at the head of the text (cols 5–5 from 920px).
    - Nothing overflows horizontally at any width.
@@ -109,5 +120,6 @@ Run in headless Chromium (playwright-core, SwiftShader WebGL) against the produc
 12. JavaScript disabled: the index is visible on white paper, no vignette.
 13. At 390 px every field has its own line, flush left; upright pictures take two thirds of the width, their rule and caption the full width; landscapes and text posts take the full width, text titles set large; the top and foot rules run across the frame, name and note below.
 14. Chinese titles break between phrases (for example 「为什么我又开始 / 写博客」 on the index at 1440 px), not inside words or beside a function word.
-15. The page opens with name, rule and years and ends with name, rule and the count of articles and images. From 640px both lines run edge to edge, name flush left and note flush right, and each rule stops 77px (7em) short of the words on both sides and runs through the middle of their capitals (both at y = 47.13 at 1440).
-16. The console shows no errors in any of the above, apart from the expected context-creation error with WebGL disabled.
+15. The page opens with name, rule and years and ends with name, rule and the count of articles and images. From 640px both lines run edge to edge, name flush left and note flush right, and each rule stops 77px (7em) short of the words on both sides and runs through the middle of their capitals (both at y = 47.19 at 1440).
+16. Fonts: every face a page uses is loaded (`document.fonts`), and the build reports no character without a face. Going from the index to an English article fetches only Inter Italic and Geist Mono; to a Chinese article, only its own Chinese subset, Geist Mono and KaTeX's fonts; an English page preloads no Chinese font. Text in Chinese (`[lang|="zh"]`) takes its dashes, ellipses and middle dots from Noto Sans SC and its quotation marks from Inter; ↩ comes from Inter. `npm run dev` serves the whole fonts at `/__fonts/` and declares them once.
+17. The console shows no errors in any of the above, apart from the expected context-creation error with WebGL disabled.

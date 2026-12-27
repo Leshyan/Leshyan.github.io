@@ -15,11 +15,11 @@
 
   h1 {
     margin: 0;
-    font-family: Georgia, 'Times New Roman', 'Noto Serif SC', 'Source Han Serif SC', SimSun, serif;
+    font-family: var(--font-serif);
     font-size: clamp(38px, 6.1vw, 88px);
     font-weight: 400;
     line-height: .98;
-    letter-spacing: -.035em;
+    letter-spacing: -.01em;
     color: rgba(247,249,255,.96);
     text-shadow: 0 0 42px rgba(141,169,255,.12);
   }

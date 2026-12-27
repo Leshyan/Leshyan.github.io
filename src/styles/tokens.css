@@ -9,5 +9,19 @@
   --frame-max: 1240px;
   --frame-margin: clamp(20px, 4vw, 72px);
   --frame-gap: clamp(16px, 1.6vw, 24px);
-  --font-grotesk: "Helvetica Neue", Helvetica, Arial, "Nimbus Sans", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+
+  /* The type, served by the site itself (lib/fonts.ts): Inter for Latin, Noto Sans SC for
+     Chinese, Geist Mono for code, EB Garamond for the cover's motto. The system fonts
+     after them set only what a page's own subsets do not carry. */
+  --font-chinese: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-grotesk: Inter, var(--font-chinese);
+  --font-mono: "Geist Mono", Inter, "Noto Sans SC", ui-monospace, monospace;
+  --font-serif: "EB Garamond", Georgia, serif;
+}
+
+/* Chinese text takes its dashes, ellipses and middle dots from the Chinese font: a thin
+   dash centred on the Han, an ellipsis on the middle of the line (clreq 3.1.2). */
+[lang|="zh"] {
+  --font-grotesk: "Noto Sans SC Punctuation", Inter, var(--font-chinese);
+  font-family: var(--font-grotesk);
 }

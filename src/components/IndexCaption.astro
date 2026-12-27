@@ -4,6 +4,7 @@
 // sentence alone. A text post's title is its picture, so its caption has no title.
 import IndexTitle from './IndexTitle.astro';
 import Phrased from './Phrased.astro';
+import { hasCjk } from '../lib/editorial';
 import type { IndexItem } from './IndexField.astro';
 
 interface Props {
@@ -20,7 +21,7 @@ const day = data.published.toISOString().slice(0, 10);
     : (
       <>
         {kind === 'cover' && title && <IndexTitle id={id} kind="cover" text={title} />}
-        <p class="index-entry__summary"><Phrased text={description} /></p>
+        <p class="index-entry__summary" lang={hasCjk(description) ? 'zh-Hans' : undefined}><Phrased text={description} /></p>
         <p class="meta-line">
           {number && <span class="meta-line__number" aria-hidden="true">{number}</span>}
           <span>{data.theme}</span>

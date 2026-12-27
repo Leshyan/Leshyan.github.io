@@ -16,7 +16,6 @@ html[data-page-kind="post"] body {
   /* The line the reading column ends on; across a single column, the frame's edge. */
   --read-end: -1;
   --section-space: clamp(28px, 3vw, 44px);
-  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Noto Sans Mono", "Noto Sans Mono CJK SC", monospace;
   position: relative;
   z-index: 3;
   display: flex;
@@ -147,23 +146,34 @@ html[data-route-transition="return"][data-page-kind="post"] .article-page {
   --code-ink: var(--ink-editorial);
   --code-keyword: var(--accent-editorial);
   --code-comment: var(--muted-editorial);
+  /* A shade darker than the paper: the surface code is set on. */
+  --code-surface: rgb(17 17 17 / .04);
+  /* The light rule a fold stands between, and the fainter one between a table's rows. */
+  --rule-light: rgb(17 17 17 / .14);
+  --rule-row: rgb(17 17 17 / .1);
   max-width: 38em;
   margin-top: clamp(40px, 5vw, 72px);
   font-size: 17px;
-  line-height: 1.85;
+  /* Latin text leads at 1.6. Chinese, whose glyphs fill the em box, needs more air
+     between its lines: 1.85. */
+  line-height: 1.6;
   overflow-wrap: break-word;
 }
 
+.article-body:lang(zh) { line-height: 1.85; }
+
 .article-body > * { margin: 0 0 1.3em; }
 
-/* No paragraph ends on a word or two alone. Chinese text is justified, as clreq asks of
-   running text (6.2.2), its last line flush left. */
-.article-body :is(p, li) { text-wrap: pretty; }
-.article-body:lang(zh) p { text-align: justify; }
+/* Text is set flush left and ragged right, in Chinese too: justifying a line that ends
+   before a long Latin word spaces its characters apart. No paragraph ends on a word or
+   two alone, and English breaks its long words. */
+.article-body :is(p, li, dd) { text-wrap: pretty; }
+.article-body:lang(en) :is(p, li, dd) { hyphens: auto; hyphenate-limit-chars: 7 3 3; }
 
 /* A section head hangs from a hairline. From 920px it stands in the margin column and
-   the text it heads starts level with it. */
-.article-body > h2 {
+   the text it heads starts level with it. A first-level head in the text is set as a
+   section head: the title is the page's only larger head. */
+.article-body > :is(h1, h2) {
   position: relative;
   margin: var(--section-space) 0 1em;
   padding-top: 14px;
@@ -175,7 +185,7 @@ html[data-route-transition="return"][data-page-kind="post"] .article-page {
   text-box: trim-start cap alphabetic;
 }
 
-.article-body > h2::before {
+.article-body > :is(h1, h2)::before {
   content: '';
   position: absolute;
   top: 0;
@@ -186,7 +196,11 @@ html[data-route-transition="return"][data-page-kind="post"] .article-page {
   background: var(--ink-editorial);
 }
 
-.article-body > h3 { margin: 1.8em 0 .6em; font-size: 1em; font-weight: 600; line-height: 1.5; }
+/* Inside a section, two more levels: the text's size in bold, then the small size (that
+   of tables, code and notes) in bold, for the fourth level and any below it. */
+.article-body > :is(h3, h4, h5, h6) { font-weight: 600; line-height: 1.5; text-wrap: pretty; }
+.article-body > h3 { margin: 1.8em 0 .6em; font-size: 1em; }
+.article-body > :is(h4, h5, h6) { margin: 1.6em 0 .4em; font-size: 14px; }
 
 .article-body a {
   color: var(--accent-editorial);
@@ -196,9 +210,82 @@ html[data-route-transition="return"][data-page-kind="post"] .article-page {
 
 .article-body a:is(:hover, :focus-visible) { text-decoration-thickness: 2px; outline: none; }
 
+/* Strong text in the weight of the small heads: heavier than titles, lighter than the
+   700 that clots the strokes of Chinese at text size. */
+.article-body :is(strong, b) { font-weight: 600; }
+
+/* Chinese has no italic: its emphasis takes the dots clreq gives it, under the text
+   (3.1.4); bold stays bold. */
+.article-body em:lang(zh) {
+  font-style: normal;
+  text-emphasis: filled dot;
+  text-emphasis-position: under right;
+}
+
+.article-body cite:lang(zh) { font-style: normal; }
+
+/* Superscripts and subscripts keep the lines evenly spaced, and a note's number sits
+   close against the word it is attached to, not a Chinese-Latin space away. */
+.article-body :is(sup, sub) { line-height: 0; text-autospace: no-autospace; }
+.article-body [data-footnote-ref] { padding-inline: .1em; text-decoration: none; }
+.article-body [data-footnote-ref]:is(:hover, :focus-visible) { text-decoration: underline; }
+
+/* Marked text is underlaid with a band of the red, kept low, like a pen's stroke. */
+.article-body mark {
+  padding-inline: .1em;
+  background: linear-gradient(transparent 55%, color-mix(in srgb, var(--accent-editorial) 18%, transparent) 55%);
+  color: inherit;
+  box-decoration-break: clone;
+}
+
+.article-body del { color: var(--muted-editorial); text-decoration-thickness: 1px; }
+
+/* A key is a small square of hairline, as the frame's corners are square. */
+.article-body kbd {
+  padding: 0 .3em;
+  border: 1px solid rgb(17 17 17 / .32);
+  font-family: var(--font-mono);
+  font-size: .82em;
+  white-space: nowrap;
+}
+
+/* Lists hang their markers in the gutter, in the muted ink; numbers line up. */
 .article-body :is(ul, ol) { padding-left: 1.25em; }
 .article-body li { margin: .3em 0; }
-.article-body li::marker { color: var(--muted-editorial); }
+.article-body li::marker { color: var(--muted-editorial); font-variant-numeric: tabular-nums; }
+
+/* What a list item holds after its first line: a nested list, a loose item's further
+   paragraphs, code. Loose items, those that hold paragraphs, stand further apart. */
+.article-body li > * { margin: .6em 0; }
+.article-body li > :is(ul, ol) { margin-top: .3em; }
+.article-body li > :first-child { margin-top: 0; }
+.article-body li > :last-child { margin-bottom: 0; }
+.article-body li:has(> p) + li { margin-top: .9em; }
+
+/* A task list has no bullets: its boxes are its markers, hairline squares, a done one
+   filled with ink. Their text starts where a list's does, so a long item wraps under it. */
+.article-body .contains-task-list { padding-left: 0; list-style: none; }
+.article-body .task-list-item { position: relative; padding-left: 1.25em; }
+.article-body .task-list-item input[type="checkbox"] {
+  position: absolute;
+  left: 0;
+  top: calc(.5lh - .375em);
+  box-sizing: border-box;
+  width: .75em;
+  height: .75em;
+  margin: 0;
+  border: 1px solid var(--ink-editorial);
+  border-radius: 0;
+  appearance: none;
+  background: transparent;
+}
+.article-body .task-list-item input[type="checkbox"]:checked {
+  background: var(--ink-editorial);
+  box-shadow: inset 0 0 0 2px var(--surface-sacred);
+}
+
+.article-body dt { font-weight: 600; }
+.article-body dd { margin: 0 0 .6em 1.25em; }
 
 .article-body blockquote { padding-left: 1em; border-left: 2px solid var(--ink-editorial); }
 .article-body blockquote > * { margin: 0 0 1em; }
@@ -215,34 +302,135 @@ html[data-route-transition="return"][data-page-kind="post"] .article-page {
   background: var(--ink-editorial);
 }
 
-.article-body img { display: block; max-width: 100%; height: auto; }
+/* Pictures in the text are edged as the covers are, so a white one keeps its outline;
+   a caption is set as a note is, small and muted. */
+.article-body img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  outline: 1px solid rgb(17 17 17 / .08);
+  outline-offset: -1px;
+}
+
+.article-body figcaption {
+  margin-top: 10px;
+  color: var(--muted-editorial);
+  font-size: 14px;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+/* Embedded frames and video take the reading column's width, edged as pictures are; a
+   frame with a width and a height keeps their proportion. */
+.article-body :is(iframe, video, audio) { display: block; width: 100%; border: 0; }
+.article-body :is(iframe, video) { outline: 1px solid rgb(17 17 17 / .08); outline-offset: -1px; }
+.article-body video { height: auto; }
+
+@supports (aspect-ratio: attr(width type(<number>)) / attr(height type(<number>))) {
+  .article-body iframe[width][height] {
+    height: auto;
+    aspect-ratio: attr(width type(<number>)) / attr(height type(<number>));
+  }
+}
+
+/* A fold stands between two light rules; its sign is red, a plus that turns to a minus
+   when it opens, and what it holds is set in under its summary. */
+.article-body details { padding: 8px 0; border-block: 1px solid var(--rule-light); }
+.article-body > details:has(+ details) { margin-bottom: 0; }
+.article-body > details + details { border-top: 0; }
+.article-body summary { cursor: pointer; list-style: none; font-weight: 500; }
+.article-body summary::-webkit-details-marker { display: none; }
+.article-body summary::before {
+  content: '+' / '';
+  display: inline-block;
+  width: 1.2em;
+  color: var(--accent-editorial);
+  font-weight: 400;
+}
+.article-body details[open] > summary::before { content: '\2212' / ''; }
+.article-body summary:focus-visible { outline: 1px solid var(--accent-editorial); outline-offset: 3px; }
+.article-body details > :not(summary) { margin: .6em 0 .4em 1.2em; }
 
 .article-body code { font-family: var(--font-mono); font-size: .88em; }
 
-/* Code on the paper, between two light rules, as a table's rows are ruled; a line longer
-   than the reading column scrolls inside them. */
+/* Code is set on a surface a shade darker than the paper (astro.config.mjs paints it),
+   the reading column's width whatever the code's, so it reads as code at a glance. The
+   language the fence names heads it in the voice of the meta line, and stays in place
+   while a line longer than the column scrolls. Its spacing is the author's: no space is
+   added between Chinese and Latin inside it. */
 .article-body pre {
-  padding: 14px 0;
-  border-block: 1px solid rgb(17 17 17 / .14);
+  --code-pad: 18px;
+  padding: 14px var(--code-pad) 16px;
   font-size: 14px;
   line-height: 1.7;
   tab-size: 4;
   scrollbar-width: thin;
+  text-autospace: no-autospace;
 }
+
+.article-body pre:not([data-language="plaintext"], [data-language="text"], [data-language="txt"])::before {
+  content: attr(data-language);
+  position: sticky;
+  left: 0;
+  display: block;
+  margin-bottom: 8px;
+  color: var(--muted-editorial);
+  font-family: var(--font-grotesk);
+  font-size: 11px;
+  line-height: 1.4;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.article-body pre:focus-visible { outline: 1px solid var(--accent-editorial); outline-offset: 2px; }
 
 .article-body pre code { font-size: inherit; }
 
-.article-body table { border-collapse: collapse; font-size: 14px; line-height: 1.5; font-variant-numeric: tabular-nums; }
-.article-body :is(th, td) { padding: 6px 18px 6px 0; text-align: left; vertical-align: top; }
-.article-body th { font-weight: 500; border-bottom: 1px solid var(--ink-editorial); }
-.article-body td { border-bottom: 1px solid rgb(17 17 17 / .14); }
+/* A table is set as The Economist sets its tables: a hairline of ink above and below,
+   the column heads small and muted over another, a line a shade darker than the paper
+   between rows, and no vertical lines: columns are parted by space and alignment. The
+   first column, the rows' labels, is in the medium weight, so a row is found by its
+   label and read across. The table keeps its own width; one wider than the reading
+   column scrolls sideways between its rules. Cells take the alignment the Markdown
+   gives them, and a column head breaks only between words. */
+.article-body table {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  overflow-x: auto;
+  border-block: 1px solid var(--ink-editorial);
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  scrollbar-width: thin;
+}
+.article-body :is(th, td) { padding: 7px 14px; vertical-align: top; }
+.article-body :is(th, td):first-child { padding-left: 0; }
+.article-body :is(th, td):last-child { padding-right: 0; }
+.article-body :is(th, td):not([align]) { text-align: start; }
+.article-body th { font-weight: 500; word-break: keep-all; }
+.article-body thead th {
+  border-bottom: 1px solid var(--ink-editorial);
+  color: var(--muted-editorial);
+  font-weight: 400;
+  vertical-align: bottom;
+}
+.article-body td { border-bottom: 1px solid var(--rule-row); }
+.article-body tr:last-child > td { border-bottom: 0; }
+.article-body td:first-child { font-weight: 500; }
 
-.article-body .katex-display { margin: 1.5em 0; overflow: auto hidden; }
+.article-body .katex-display { margin: 1.5em 0; padding: .2em 0; overflow: auto hidden; scrollbar-width: thin; }
 .article-body .katex-display > .katex { text-align: left; }
 
-/* Markdown footnotes: a small coda under a hairline, their heading for screen readers only. */
+/* Markdown footnotes: a small coda under a hairline, their heading for screen readers
+   only. The note a reader has jumped to turns to ink. */
 .article-body > .footnotes { margin-top: var(--section-space); padding-top: 14px; border-top: 1px solid var(--ink-editorial); color: var(--muted-editorial); font-size: 14px; line-height: 1.7; }
+.article-body .footnotes li:target { color: var(--ink-editorial); }
 .article-body .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* A jump to a head or a note stops a little short of it. */
+.article-body [id] { scroll-margin-top: 24px; }
 
 @keyframes article-content-in {
   from { opacity: 0; transform: translateY(14px); }
@@ -261,11 +449,24 @@ html[data-route-transition="return"][data-page-kind="post"] .article-page {
 }
 
 @media (max-width: 639.98px) {
-  .article-body { font-size: 16px; line-height: 1.8; }
-  .article-body > h2 { font-size: 20px; }
+  .article-body { font-size: 16px; }
+  .article-body:lang(zh) { line-height: 1.8; }
+  .article-body > :is(h1, h2) { font-size: 20px; }
   .article-standfirst { font-size: 16px; }
   .article-sentence { font-size: 20px; }
+
+  /* On a phone code wraps rather than scrolls. A wrapped line's continuation is set in
+     two characters past the line's own indent (astro.config.mjs, hangingIndent), so it
+     does not read as a line of its own. */
   .article-body pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .article-body pre .line {
+    --hang: calc(var(--indent, 0ch) + 2ch);
+    display: inline-block;
+    box-sizing: border-box;
+    width: 100%;
+    padding-left: var(--hang);
+    text-indent: calc(-1 * var(--hang));
+  }
 }
 
 /* ── From 920px: twelve columns, the margin column and the reading column. ── */
@@ -311,15 +512,16 @@ html[data-route-transition="return"][data-page-kind="post"] .article-page {
   }
 
   /* Grid auto-placement keeps a section head and the element after it on one row: the
-     head is placed in the first column, the element after it to its right. */
+     head is placed in the first column, the element after it to its right. The head
+     spans that row and the next, so a head of two lines beside a short first element
+     (a minor head, a line of text) does not hold the second element down. */
   .article-body > * { grid-column: 5 / var(--read-end); min-width: 0; }
-  .article-body > table { justify-self: start; }
-  .article-body > h2 { grid-column: 1 / span 4; }
+  .article-body > :is(h1, h2) { grid-column: 1 / span 4; grid-row: span 2; margin-bottom: 0; }
   .article-body > hr { grid-column: 5 / span 1; width: auto; }
-  .article-body > h2 + * { margin-top: calc(var(--section-space) + 14px); text-box: trim-start cap alphabetic; }
+  .article-body > :is(h1, h2) + * { margin-top: calc(var(--section-space) + 14px); text-box: trim-start cap alphabetic; }
 
   /* The head's hairline runs on over the reading column: 100cqi is the frame's width. */
-  .article-body > h2::before { width: calc((100cqi + var(--frame-gap)) * (var(--read-end) - 1) / 12 - var(--frame-gap)); }
+  .article-body > :is(h1, h2)::before { width: calc((100cqi + var(--frame-gap)) * (var(--read-end) - 1) / 12 - var(--frame-gap)); }
 }
 
 @media (min-width: 1100px) {

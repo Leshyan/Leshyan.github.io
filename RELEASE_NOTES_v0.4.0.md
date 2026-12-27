@@ -166,11 +166,19 @@ The 2026-12-25 editorial index placed entries with a scoring solver and audited 
   - A text article is the same page without the cover.
   - An image note's image stands in the reading column on a hairline, its sentence hanging below.
 - Section heads stand in the margin column, level with their text, under a hairline across both.
-- Chinese posts are marked `lang="zh-Hans"` and their paragraphs justified; no paragraph ends on a word or two alone.
+- Text is flush left and ragged right, in Chinese too; no paragraph ends on a word or two alone, and English hyphenates. Chinese posts are marked `lang="zh-Hans"`, lead at 1.85 (English 1.6), set emphasis with emphasis dots, and have their quotation marks paired after smart quotes (`lib/cjk-quotes.ts`, tested).
 - Below 920px the title is close to twice a section head's size, and the title's and section heads' rules run to the frame's edge. A thematic break is a short rule, a column wide.
 - Type sizes keep to a scale shared with the index: 11, 14, 17, 22px (16 and 20 on phones), with the display titles above.
-- Code: a three-rule Shiki theme in CSS variables (keywords red, comments grey, all else ink), on the paper between two light rules, within the reading column; a long line scrolls. Tables keep to the reading column too. It replaces github-dark and its colour overrides. ```` ```C ```` fences now highlight.
+- Code: a three-rule Shiki theme in CSS variables (keywords red, comments grey, a diff's removed lines grey, all else ink), on a surface a shade darker than the paper, as wide as the reading column and headed by its language; a long line scrolls, and on phones wraps with a hanging indent past the line's own. Tables are set as The Economist's: hairlines above, below and under muted heads, faint lines between rows, no vertical lines, bold row labels; they keep to the reading column, and a wide one scrolls inside it.
+- Every Markdown element has a style, those no post uses yet included: heads of every level, loose, nested and task lists, aligned tables, footnotes, marked text, keys, sub- and superscripts, pictures and captions, folds, embedded frames and video, display math. It replaces github-dark and its colour overrides. ```` ```C ```` fences now highlight.
 - Removed: the article's own inks and second red, the red header bar, and the INDEX/READING line.
+
+**The type is the site's own.**
+
+- Before, the pages named system fonts (Helvetica Neue, Arial, PingFang SC, Microsoft YaHei; Georgia on the cover) and each reader saw whichever their machine had.
+- Now: Inter for Latin, Noto Sans SC for Chinese, Geist Mono for code, EB Garamond for the cover's sentence, each chosen against several others by their rendering on these pages. All are under the SIL Open Font License, kept in `fonts/` with their provenance.
+- After the build, `integrations/fonts.ts` cuts each page the glyphs it shows (new dependencies `subset-font` and `harfbuzzjs`): each Latin face once for the site, the Chinese the index shows once, and each page's other Chinese in a subset of its own. An English page loads no Chinese font; going from the index to a Chinese article fetches only that article's subset.
+- Chinese text takes its dashes, ellipses and middle dots from Noto Sans SC. Strong text is set at 600.
 
 **Content and pages**
 
@@ -185,4 +193,4 @@ The 2026-12-25 editorial index placed entries with a scoring solver and audited 
 - A site icon: a red serif L on the paper colour (`public/favicon.svg`; `npm run icons` renders the `.ico` and the touch icon from it). This also ends the `/favicon.ico` 404.
 - Reduced motion shows the index without its staggered reveal, on return as well.
 
-**Shared tokens:** the frame (`--frame-max`, `--frame-margin`, `--frame-gap`), the grotesk font stack, and the one paper, ink, muted ink and red live in `tokens.css`. The top and foot line, the meta line and the spacing of mixed Chinese and Latin live in `editorial.css`. Both pages read them.
+**Shared tokens:** the frame (`--frame-max`, `--frame-margin`, `--frame-gap`), the type (text, code and the cover's serif), and the one paper, ink, muted ink and red live in `tokens.css`. The top and foot line, the meta line and the spacing of mixed Chinese and Latin live in `editorial.css`. Both pages read them.

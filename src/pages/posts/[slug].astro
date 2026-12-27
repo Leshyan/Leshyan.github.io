@@ -37,7 +37,7 @@ const day = published.toISOString().slice(0, 10);
 const shape = media && mediaShape(media.src);
 const upright = shape === 'portrait' || shape === 'square';
 // The page is in English; a post written in Chinese says so, for its line breaking,
-// its fonts and its justified paragraphs (article.css).
+// its punctuation and its emphasis (tokens.css, article.css).
 const lang = hasCjk(post.body ?? '') || hasCjk(heading) ? 'zh-Hans' : undefined;
 // The widths the index asks for, so a picture seen there is already in the cache.
 // An SVG is resolution-independent and is served once.
